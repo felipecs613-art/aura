@@ -205,4 +205,4 @@ Verificações executadas: `npm run check` aprovado; `npm test` com 29 testes ap
 
 ## Validação da implementação de Desempenho
 
-2026-11-28: análise sintática aprovada; 34 testes Node e 19 testes de navegador aprovados, com dois testes de desempenho repetidos após o ajuste visual final. Build e dry-run do Worker aprovados, saída revisada com 14 arquivos públicos. Nenhuma credencial ou cópia de dados reais foi incluída. A publicação coordenada será registrada no changelog após confirmação.
+2026-11-28: análise sintática aprovada; 34 testes Node e 19 testes de navegador aprovados, com dois testes de desempenho repetidos após o ajuste visual final. Build e dry-run do Worker aprovados, saída revisada com 14 arquivos públicos. Nenhuma credencial ou cópia de dados reais foi incluída. Publicação coordenada confirmada em 2026-11-28: commit b41b382 no Pages e Worker d56e6039-dfdf-4bf8-8e48-3df971cb1f14. Smoke test do endereço público com dados fictícios: HTTP 200, seis painéis, radar e nenhum erro JavaScript. API /health informa esquema 4 e OAuth configurado; isso não representa leitura ou teste do Gist real da conta.

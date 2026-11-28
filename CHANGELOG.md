@@ -4,13 +4,15 @@ Registro baseado no histórico Git local, sem numeração SemVer inventada. Data
 
 ## Não publicado
 
-### 2026-11-28 — Desempenho e questões
+Nenhuma alteração pendente nesta cópia após a publicação abaixo.
+
+## 2026-11-28 — Desempenho e questões
 
 - Nova aba por concurso atual com radar, barras, evolução semanal, progresso, atividade e comparação entre ciclos; indicadores de média, taxa ponderada, cobertura, constância e evolução pareada.
 - Questões respondidas e corretas por missão/ciclo; 27 como padrão ajustável e percentual calculado. Cartões e histórico exibem contagens; aceitam zero acertos.
 - Esquema 4 aceita versões 1–3. Percentuais antigos são preservados com 27 como padrão legado e acertos desconhecidos; nenhum acerto foi fabricado. CSV ampliado para 26 colunas; backup/Gist preservam resultados.
 - Cópia de trabalho em `Documents/projetos/aula-tracker`, preservando os identificadores OAuth/Worker/Gist.
-- Validação: 34 testes Node e 19 testes de navegador aprovados; dois de desempenho repetidos após ajuste visual; build e dry-run aprovados. Publicação pendente de confirmação.
+- Validação: 34 testes Node e 19 testes de navegador aprovados; dois de desempenho repetidos após ajuste visual; build e dry-run aprovados. Publicado no Pages em b41b382 e no Worker versão d56e6039-dfdf-4bf8-8e48-3df971cb1f14. Smoke público com dados fictícios: HTTP 200, seis painéis, radar e zero erros JavaScript; /api/health com esquema 4. Nenhum Gist real foi lido ou alterado pelo smoke test.
 
 ### 2026-11-28 — Organização documental
 
