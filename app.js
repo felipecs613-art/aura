@@ -1,3 +1,5 @@
+import { questionResult, resultAccuracy } from './shared/questions.js';
+import { renderPerformance } from './shared/performance-view.js';
 import { emptyState, validateState } from './shared/state.js';
 import { api, SyncClient } from './shared/client.js';
 import { startLogin, finishLogin, clearSession } from './shared/auth.js';
@@ -300,10 +302,14 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         $('#taskCycle').value = String(task ? (Number(task.cycle) || 1) : Math.min(4, (Number(state.currentCycle) || 1) + (cycleView === 'next' ? 1 : 0)));
         $('#taskImportance').value = task?.importance || 'medium';
         $('#taskDeadline').value = task?.deadline || '';
-        $('#taskAccuracy').value = task ? (taskAccuracy(task, Number(task.cycle)) ?? '') : '';
+        $('#taskAnswered').value = task?.questionResultsByCycle?.[task.cycle]?.answered ?? task?.questionsPerMission ?? 27;
+        $('#taskCorrect').value = task?.questionResultsByCycle?.[task.cycle]?.correct ?? '';
         $('#taskLink').value = task?.link || '';
         openModal('taskModal');
         setTimeout(() => $('#taskTitle').focus(), 50);
+      }
+      function renderPerformanceView() {
+        if (currentView === 'performance') renderPerformance($('#performanceContent'), state, { cycle: $('#performanceCycle').value });
       }
       function renderProfile() {
         const name = activeUser?.name || activeUser?.login || state.profile.name || 'Estudante';
@@ -358,7 +364,8 @@ import { cycleCompletionEstimate } from './shared/planning.js';
           ${task.examId ? `<div style="margin:6px 0 8px"><span class="tag tag-cycle" style="display:inline-block">🎯 ${safeText(taskExamName(task))}</span></div>` : ''}
           <div class="task-bottom">
           <div class="task-meta"><span${dueColor}>${iconSvg('calendar')}${safeText(due)}</span></div>
-          <div class="task-history-accuracy">${[1,2,3,4].filter(c => taskAccuracy(task,c) !== null).map(c => `<span class="task-history-cycle">${c}º: ${accuracyBadge(taskAccuracy(task,c))}</span>`).join('') || '<span style="font-size:10px;color:var(--muted)">Sem percentuais registrados</span>'}</div>
+          <div class="task-question-default">${task.questionsPerMission || 27} questões por missão</div>
+          <div class="task-history-accuracy">${[1,2,3,4].filter(c => taskAccuracy(task,c) !== null).map(c => `<span class="task-history-cycle">${c}º: ${accuracyBadge(taskAccuracy(task,c))} ${task.questionResultsByCycle?.[c] ? (task.questionResultsByCycle[c].correct === null ? ` · ${task.questionResultsByCycle[c].answered} questões (padrão legado)` : ` · ${task.questionResultsByCycle[c].correct}/${task.questionResultsByCycle[c].answered} acertos`) : ""}</span>`).join('') || '<span style="font-size:10px;color:var(--muted)">Sem avaliações registradas</span>'}</div>
           ${url ? `<a class="task-link" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${iconSvg('book')} Abrir Gemini Notebook ${iconSvg('external')}</a>` : '<span class="task-link" style="color:var(--faint)">'+iconSvg('link')+' Nenhum caderno vinculado</span>'}
           <div class="task-footer"><span class="task-award">Moedas: <strong style="color:var(--yellow)">+${pts.coins} ◉</strong></span><button class="complete-btn" type="button" data-toggle-task="${escapeAttr(task.id)}">${task.done ? iconSvg('check') + ' Concluída' : iconSvg('check') + ' Concluir'}</button></div>
           </div>
@@ -429,7 +436,7 @@ import { cycleCompletionEstimate } from './shared/planning.js';
           $('#redemptionHistory').innerHTML = `<div style="display:grid;gap:8px">${state.redemptions.slice(0,8).map(item => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)"><div><strong style="display:block;font-size:11px">${safeText(item.name)}</strong><span style="color:var(--muted);font-size:10px">${new Date(item.date).toLocaleDateString('pt-BR')}</span></div><span style="color:var(--yellow);font-size:10px;font-weight:800">−${Number(item.cost).toLocaleString('pt-BR')} ◉</span></div>`).join('')}</div>`;
         }
       }
-      function renderAll() { if ($('#currentCycleSelect')) $('#currentCycleSelect').value = String(state.currentCycle); renderProfile(); renderProgress(); renderTasks(); renderShop(); renderExams(); }
+      function renderAll() { if ($('#currentCycleSelect')) $('#currentCycleSelect').value = String(state.currentCycle); renderProfile(); renderProgress(); renderTasks(); renderShop(); renderExams(); renderPerformanceView(); }
       function seedInitialMissions() {
         const seedKey = 'TCE_GO_Analise_FCC_Espacado_v1';
         const seededSets = Array.isArray(state.seededMissionSets) ? state.seededMissionSets : [];
@@ -469,6 +476,8 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         currentView = view;
         $('#tasksView').classList.toggle('hidden', view !== 'tasks');
         $('#shopView').classList.toggle('hidden', view !== 'shop');
+        $('#performanceView').classList.toggle('hidden', view !== 'performance');
+        if (view === 'performance') renderPerformanceView();
         $('#examsView').classList.toggle('hidden', view !== 'exams');
         if (view === 'exams') renderExams();
         $('#taskDock').classList.toggle('compact-mode', view !== 'tasks');
@@ -482,24 +491,28 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         const link = rawLink ? normalizeUrl(rawLink) : '';
         if (rawLink && !link) { toast('Link inválido', 'Use um endereço começando por http:// ou https://, ou um domínio válido.', 'neutral'); return; }
         const existing = editTaskId ? state.tasks.find(t => t.id === editTaskId) : null;
-        const accuracyRaw = $('#taskAccuracy').value.trim();
-        const accuracy = accuracyRaw === '' ? null : Number(accuracyRaw.replace(',', '.'));
-        if (accuracy !== null && (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100)) { toast('Percentual inválido', 'Informe um valor entre 0 e 100.', 'neutral'); return; }
         const targetCycle = Number($('#taskCycle').value) || 1;
+        const answered = Number($('#taskAnswered').value);
+        const correctRaw = $('#taskCorrect').value.trim();
+        let result = null;
+        try {
+          if (!Number.isSafeInteger(answered) || answered < 1 || answered > 100000) throw new Error('Informe uma quantidade inteira de questões entre 1 e 100.000.');
+          if (correctRaw !== '') result = questionResult(answered, Number(correctRaw));
+        } catch (error) { toast('Questões inválidas', error.message, 'neutral'); return; }
         const accuracyByCycle = { ...(existing?.accuracyByCycle || {}) };
-        if (accuracy === null) delete accuracyByCycle[String(targetCycle)];
-        else accuracyByCycle[String(targetCycle)] = accuracy;
+        const questionResultsByCycle = { ...(existing?.questionResultsByCycle || {}) };
+        if (result) { accuracyByCycle[String(targetCycle)] = resultAccuracy(result); questionResultsByCycle[String(targetCycle)] = result; }
         const task = {
           id: existing?.id || makeId(), title,
           subject: $('#taskSubject').value.trim(), link, examId: $('#taskExam').value || '',
           deadline: $('#taskDeadline').value || '', cycle: Number($('#taskCycle').value) || 1,
-          importance: $('#taskImportance').value, done: existing?.done || false, accuracyByCycle,
+          importance: $('#taskImportance').value, done: existing?.done || false, accuracyByCycle, questionsPerMission: answered, questionResultsByCycle,
           createdAt: existing?.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString()
         };
         if (existing) {
           task.history = Array.isArray(existing.history) ? [...existing.history] : [];
-          const changed = ['title','subject','examId','link','deadline','cycle','importance'].filter(key => String(existing[key] ?? '') !== String(task[key] ?? ''));
-          if (taskAccuracy(existing, targetCycle) !== taskAccuracy(task, targetCycle)) changed.push('accuracyByCycle');
+          const changed = ['title','subject','examId','link','deadline','cycle','importance','questionsPerMission'].filter(key => String(existing[key] ?? '') !== String(task[key] ?? ''));
+          if (taskAccuracy(existing, targetCycle) !== taskAccuracy(task, targetCycle) || JSON.stringify(existing.questionResultsByCycle?.[targetCycle]) !== JSON.stringify(task.questionResultsByCycle?.[targetCycle])) changed.push('accuracyByCycle');
           if (changed.length) task.history.push({ type: 'edit', at: task.updatedAt, changes: changed.map(key => key === 'accuracyByCycle' ? ({ field: `% de acerto ciclo ${targetCycle}`, before: accuracyText(taskAccuracy(existing,targetCycle)), after: accuracyText(taskAccuracy(task,targetCycle)) }) : ({ field: key === 'examId' ? 'Concurso' : key, before: key === 'examId' ? (taskExamName(existing) || 'Sem concurso') : (existing[key] ?? ''), after: key === 'examId' ? (taskExamName(task) || 'Sem concurso') : (task[key] ?? '') })) });
           state.tasks = state.tasks.map(t => t.id === existing.id ? task : t);
         }
@@ -512,12 +525,13 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         const task = state.tasks.find(t => t.id === id);
         if (!task || task.done) return;
         completionTaskId = id;
-        const previous = taskAccuracy(task, Number(task.cycle));
         $('#completionMissionTitle').textContent = task.title;
-        $('#completionCycleHint').textContent = `Informe o resultado do ${task.cycle}º ciclo (0 a 100%).`;
-        $('#completionAccuracy').value = previous === null ? '' : String(previous);
+        $('#completionCycleHint').textContent = `Informe as questões do ${task.cycle}º ciclo. O percentual é calculado automaticamente.`;
+        $('#completionAnswered').value = task.questionsPerMission || 27;
+        $('#completionCorrect').value = '';
+        updateCompletionPercent();
         openModal('completionModal');
-        $('#completionAccuracy').focus();
+        $('#completionCorrect').focus();
       }
       function confirmTaskCompletion(event) {
         event.preventDefault();
@@ -526,24 +540,23 @@ import { cycleCompletionEstimate } from './shared/planning.js';
           toast('Não foi possível concluir', 'Abra novamente a missão e tente outra vez.', 'neutral');
           return;
         }
-        const value = $('#completionAccuracy').value.trim().replace(',', '.');
-        const accuracy = value === '' ? NaN : Number(value);
-        if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100) {
-          toast('Percentual inválido', 'Informe um número de 0 a 100.', 'neutral');
-          return;
-        }
-        completionTaskId = null;
-        setTaskDone(id, true, accuracy);
+        let result;
+        try {
+          if ($('#completionCorrect').value.trim() === '') throw new Error('Informe quantas questões você acertou.');
+          result = questionResult(Number($('#completionAnswered').value), Number($('#completionCorrect').value));
+        } catch (error) { toast('Questões inválidas', error.message, 'neutral'); return; }
+        if (setTaskDone(id, true, result)) completionTaskId = null; else return;
         closeModal('completionModal');
       }
-      function setTaskDone(id, done, newAccuracy = null) {
+      function setTaskDone(id, done, result = null) {
         const task = state.tasks.find(t => t.id === id);
         if (!task || task.done === done) return;
         const cycle = Number(task.cycle);
-        if (done && (!Number.isFinite(newAccuracy) || newAccuracy < 0 || newAccuracy > 100)) {
+        if (done && !result) {
           requestTaskCompletion(id);
           return;
         }
+        const newAccuracy = done ? resultAccuracy(result) : null;
         const pts = taskPoints(task);
         const snapshot = {
           task: JSON.parse(JSON.stringify(task)),
@@ -553,7 +566,9 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         task.history = Array.isArray(task.history) ? task.history : [];
         if (done) {
           task.accuracyByCycle = { ...(task.accuracyByCycle || {}), [String(cycle)]: newAccuracy };
-          task.history.push({ type: 'status', at, done: true, accuracy: newAccuracy, cycle });
+          task.questionResultsByCycle = { ...(task.questionResultsByCycle || {}), [cycle]: { ...result, at } };
+          task.questionsPerMission = result.answered;
+          task.history.push({ type: 'status', at, done: true, accuracy: newAccuracy, cycle, questions: { ...result, at } });
           state.coins += pts.coins;
           if (cycle < 4) {
             task.history.push({
@@ -608,6 +623,7 @@ import { cycleCompletionEstimate } from './shared/planning.js';
             toast('Alteração desfeita', 'O estado anterior da missão foi restaurado.', 'neutral');
           });
         }
+        return true;
       }
       function duplicateTask(id) {
         const original = state.tasks.find(t => t.id === id); if (!original) return;
@@ -700,7 +716,7 @@ import { cycleCompletionEstimate } from './shared/planning.js';
           const date = entry.at && !Number.isNaN(Date.parse(entry.at)) ? new Date(entry.at).toLocaleString('pt-BR') : 'Data não informada';
           let detail = '';
           if (entry.type === 'cycle_transfer') detail = `Transferência: ${CYCLE_NAMES[entry.from] || entry.from} → ${CYCLE_NAMES[entry.to] || entry.to}` + (Object.hasOwn(entry, 'previousDone') ? ` | Antes: ${entry.previousDone ? 'concluída' : 'pendente'}, prazo: ${entry.previousDeadline || 'sem prazo'}, acerto: ${accuracyText(entry.previousAccuracy ?? null)} | Depois: pendente, sem prazo` : ' | Status e prazo anteriores não registrados');
-          else if (entry.type === 'status') detail = `${entry.done ? 'Missão concluída' : 'Missão reaberta'}${entry.done && entry.accuracy !== undefined ? ` | Acerto no ${entry.cycle}º ciclo: ${accuracyText(entry.accuracy)}` : ''}${entry.undo ? ' (desfazer)' : ''}`;
+          else if (entry.type === 'status') detail = `${entry.done ? 'Missão concluída' : 'Missão reaberta'}${entry.done && entry.accuracy !== undefined ? ` | Acerto no ${entry.cycle}º ciclo: ${accuracyText(entry.accuracy)}` : ''}${entry.questions ? ` | Questões: ${entry.questions.correct}/${entry.questions.answered} acertos` : ''}${entry.undo ? ' (desfazer)' : ''}`;
           else if (entry.type === 'edit') detail = 'Alterações: ' + (entry.changes || []).map(c => `${c.field}: "${c.before}" → "${c.after}"`).join('; ');
           else detail = 'Alteração registrada';
           return `<div style="padding:11px 0;border-bottom:1px solid var(--border)"><strong style="font-size:11px">${safeText(date)}</strong><p style="color:var(--muted);font-size:11px;overflow-wrap:anywhere;margin:5px 0 0">${safeText(detail)}</p></div>`;
@@ -935,6 +951,16 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         }
       }
 
+      function updateCompletionPercent() {
+        try {
+          if ($('#completionCorrect').value.trim() === '') throw new Error();
+          const result = questionResult(Number($('#completionAnswered').value), Number($('#completionCorrect').value));
+          $('#completionPercent').textContent = 'Acerto calculado: ' + accuracyText(resultAccuracy(result));
+        } catch { $('#completionPercent').textContent = 'Preencha os totais para calcular o percentual.'; }
+      }
+      $('#completionAnswered').addEventListener('input', updateCompletionPercent);
+      $('#completionCorrect').addEventListener('input', updateCompletionPercent);
+      $('#performanceCycle').addEventListener('change', renderPerformanceView);
       // Navegação e ações principais
       $('#registrationAlertList').addEventListener('click', event => {
         const button = event.target.closest('[data-registration-exam]');
@@ -944,7 +970,7 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.focus({ preventScroll: true }); }
       });
       // Reavalia os prazos se a página permanecer aberta durante a virada do dia.
-      setInterval(() => { if (activeUser) { renderRegistrationAlerts(); renderCycleEstimate(); } }, 60_000);
+      setInterval(() => { if (activeUser) { renderRegistrationAlerts(); renderCycleEstimate(); renderPerformanceView(); } }, 60_000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden && activeUser) { renderRegistrationAlerts(); renderCycleEstimate(); } });
       $$('.nav-tab').forEach(tab => tab.addEventListener('click', () => setView(tab.dataset.view)));
       $('#newExamButton')?.addEventListener('click', () => showExamForm());

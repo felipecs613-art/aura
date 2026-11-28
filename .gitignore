@@ -7,3 +7,46 @@ dist/
 test-results/
 playwright-report/
 !.env.example
+
+# Variações locais de segredos (manter apenas modelos sem valores reais)
+.dev.vars.*
+!.dev.vars.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+
+# Dados pessoais exportados e cópias de recuperação
+backups/
+data-updates/
+aura-tracker-backup-*.json
+aula-tracker-backup-*.json
+aura-tracker-missoes-*.csv
+aula-tracker-missoes-*.csv
+aura-tracker-concursos-*.csv
+aula-tracker-concursos-*.csv
+*.bak
+*.orig
+
+# Logs, relatórios e arquivos temporários
+*.log
+playwright/.cache/
+blob-report/
+coverage/
+.cache/
+tmp/
+temp/
+*.tmp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Metadados locais de ferramentas; não publicar credenciais de ambiente
+.codex/
+.aws/

@@ -19,10 +19,11 @@ async function mockAccount(page, { user = { id: 1, login: 'alice', name: 'Alice'
   return { get data() { return data; }, get writes() { return writes; } };
 }
 
-async function completeMission(page, accuracy = '75,5') {
+async function completeMission(page, accuracy = '75') {
   await page.locator('[data-toggle-task]').first().click();
   await expect(page.locator('#completionModal')).toBeVisible();
-  await page.locator('#completionAccuracy').fill(accuracy);
+  await page.locator('#completionAnswered').fill('100');
+  await page.locator('#completionCorrect').fill(accuracy);
   await page.locator('#confirmCompletionButton').click();
   await expect(page.locator('#completionModal')).toBeHidden();
 }
@@ -40,7 +41,7 @@ test('frontend espera a leitura, mostra a conta GitHub e sincroniza uma missão'
   await expect(page.locator('.task-card').first()).toBeVisible();
   await completeMission(page);
   await expect(page.locator('#syncIndicator')).toHaveText('Sincronizado');
-  expect(cloud.data.tasks.some(task => task.cycle === 2 && task.accuracyByCycle['1'] === 75.5 && task.history.length === 2)).toBe(true);
+  expect(cloud.data.tasks.some(task => task.cycle === 2 && task.accuracyByCycle['1'] === 75 && task.history.length === 2)).toBe(true);
   expect(cloud.data.coins).toBeGreaterThan(0);
   expect(cloud.data.xp).toBe(0);
   await expect(page.locator('#completedTotal')).toHaveText('1');
@@ -109,7 +110,7 @@ test('queda de rede preserva alterações no cache após recarregar', async ({ p
   await expect(page.locator('#profileName')).toHaveText('Alice');
   const cache = await page.evaluate(() => JSON.parse(localStorage.getItem('auraTracker.user.1.v1')));
   expect(cache.dirty).toBe(true); expect(cache.data.tasks[0].cycle).toBe(2);
-  expect(cache.data.tasks[0].accuracyByCycle['1']).toBe(75.5);
+  expect(cache.data.tasks[0].accuracyByCycle['1']).toBe(75);
   await expect(page.locator('#completedTotal')).toHaveText('1');
 });
 

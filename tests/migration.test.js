@@ -17,7 +17,7 @@ const state20 = () => ({
 test('dados anteriores migram sem perder tarefas, saldos, recompensas e resgates', () => {
   const old = { version: 1, profile: { name: 'Felipe' }, xp: 300, coins: 45, tasks: [{ ...task(), done: true }], rewards: [{ id: 'reward', name: 'Café', cost: 10, description: '', icon: '☕', createdAt: '' }], redemptions: [{ id: 'redemption', rewardId: 'reward', name: 'Café', cost: 10, date: '2026-10-21T12:00:00Z' }], seededMissionSets: ['TCE_GO_Analise_FCC_Espacado_v1'] };
   const migrated = validateState(old);
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 4);
   for (const key of ['xp', 'coins', 'profile', 'rewards', 'redemptions', 'seededMissionSets']) assert.deepEqual(migrated[key], old[key]);
   for (const [key, value] of Object.entries(old.tasks[0])) assert.deepEqual(migrated.tasks[0][key], value);
   assert.deepEqual(migrated.tasks[0].history, []);

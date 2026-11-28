@@ -21,7 +21,7 @@ test('não avisa fora do prazo, antes da abertura, sem data final ou para inscri
 test('migração preserva a antiga data como início sem inventar fim ou edital', () => {
   const oldExam = { id: 'old', name: 'Concurso antigo', registrationDate: '2026-10-05', registered: true };
   const state = validateState({ ...emptyState(), version: 2, exams: [oldExam] });
-  assert.equal(state.version, 3);
+  assert.equal(state.version, 4);
   assert.equal(state.exams[0].registrationStartDate, oldExam.registrationDate);
   assert.equal(state.exams[0].registrationDate, oldExam.registrationDate);
   assert.equal(state.exams[0].registrationEndDate, '');

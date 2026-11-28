@@ -17,6 +17,7 @@
         <nav class="nav-tabs" aria-label="Navegação principal">
           <button class="nav-tab active" data-view="tasks"><svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Missões</button>
           <button class="nav-tab" data-view="exams">📅 Concursos</button>
+          <button class="nav-tab" data-view="performance">📊 Desempenho</button>
           <button class="nav-tab" data-view="shop"><svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M4 8h16l-1.2 12H5.2L4 8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 9V6a3 3 0 0 1 6 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Recompensas</button>
         </nav>
       </div>
@@ -103,6 +104,10 @@
       </div>
     </div>
 
+    <main class="container hidden" id="performanceView">
+      <div class="section-heading performance-heading"><div><h1>Desempenho</h1><p class="section-subtitle">Conheça sua evolução no concurso atual.</p></div><div class="field"><label for="performanceCycle">Resultados</label><select id="performanceCycle"><option value="latest">Último resultado por missão</option><option value="1">1º ciclo</option><option value="2">2º ciclo</option><option value="3">3º ciclo</option><option value="4">4º ciclo</option></select></div></div>
+      <div id="performanceContent" aria-live="polite"></div>
+    </main>
     <main class="container hidden" id="shopView">
       <section class="shop-intro">
         <div><div class="eyebrow"><span class="eyebrow-dot" style="background:var(--yellow);box-shadow:0 0 12px rgba(245,201,107,.5)"></span> Recompense sua consistência</div><h1>Loja de recompensas<span style="color:var(--yellow)">.</span></h1><p>Você cumpriu suas metas. Agora, use as moedas que conquistou para liberar recompensas da vida real.</p></div>
@@ -144,7 +149,7 @@
         <div class="field span-2"><label for="taskExam">Concurso vinculado</label><select id="taskExam"><option value="">Sem concurso vinculado</option></select><span class="hint">Escolha um concurso cadastrado na aba Concursos.</span></div>
         <div class="field"><label for="taskCycle">Ciclo</label><select id="taskCycle"><option value="1">1º Ciclo</option><option value="2">2º Ciclo</option><option value="3">3º Ciclo</option><option value="4">4º Ciclo</option></select></div>
         <div class="field"><label for="taskImportance">Relevância</label><select id="taskImportance"><option value="low">Baixa · 5 moedas</option><option value="medium" selected>Média · 10 moedas</option><option value="high">Alta · 15 moedas</option></select></div>
-        <div class="field"><label for="taskDeadline">Prazo (opcional)</label><input id="taskDeadline" type="date"></div><div class="field"><label for="taskAccuracy">% de acerto neste ciclo (opcional)</label><input id="taskAccuracy" type="number" min="0" max="100" step="0.01" placeholder="Ex.: 75,5"><span class="hint">Deixe vazio caso ainda não tenha realizado questões.</span></div>
+        <div class="field"><label for="taskDeadline">Prazo (opcional)</label><input id="taskDeadline" type="date"></div><div class="field"><label for="taskAnswered">Questões respondidas / padrão da missão</label><input id="taskAnswered" type="number" min="1" max="100000" step="1" value="27" required></div><div class="field"><label for="taskCorrect">Questões corretas neste ciclo (opcional)</label><input id="taskCorrect" type="number" min="0" max="100000" step="1"><span class="hint">Deixe vazio se ainda não respondeu. O percentual será calculado ao informar os acertos; percentuais antigos são preservados.</span></div>
         <div class="field span-2"><label for="taskLink">Link do Gemini Notebook (opcional)</label><input id="taskLink" type="text" maxlength="1000" placeholder="https://notebook.google.com/notebook/..."><span class="hint">Você pode colar o endereço completo ou sem https://.</span></div>
       </div></div><div class="modal-foot"><button class="btn btn-quiet" type="button" data-close="taskModal">Cancelar</button><button class="btn btn-primary" id="saveTaskButton" type="submit">Salvar missão</button></div></form>
     </div>
@@ -185,7 +190,7 @@
     <div class="modal">
       <div class="modal-head"><div><h2 id="completionModalTitle">Concluir missão</h2><p id="completionMissionTitle"></p></div><button class="close-btn" type="button" data-close="completionModal" aria-label="Fechar">×</button></div>
       <form id="completionForm">
-        <div class="modal-body"><div class="field"><label for="completionAccuracy">Percentual de acerto neste ciclo (%)</label><input id="completionAccuracy" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 75,5" required><span class="hint" id="completionCycleHint">Informe um número de 0 a 100.</span></div></div>
+        <div class="modal-body"><div class="field"><label for="completionAnswered">Questões respondidas</label><input id="completionAnswered" type="number" min="1" max="100000" step="1" value="27" required></div><div class="field"><label for="completionCorrect">Questões corretas</label><input id="completionCorrect" type="number" min="0" max="100000" step="1" required></div><p id="completionCycleHint" class="hint"></p><output id="completionPercent" aria-live="polite"></output></div>
         <div class="modal-foot"><button class="btn btn-quiet" type="button" data-close="completionModal">Cancelar</button><button class="btn btn-primary" type="submit" id="confirmCompletionButton">Confirmar conclusão</button></div>
       </form>
     </div>

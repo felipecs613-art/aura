@@ -22,7 +22,7 @@ test('downloads CSV completos e reimporta campos novos sem perder vínculos', as
   const content = await readFile(await missionDownload.path(), 'utf8');
   const rows = parseCsv(content), values = Object.fromEntries(rows[0].map((header, index) => [header, rows[1][index]]));
   expect(values).toMatchObject({ 'ID do concurso': 'exam', 'Acerto no 1º ciclo (%)': '0', 'Acerto no 2º ciclo (%)': '82,5' });
-  expect(rows[0]).toHaveLength(16);
+  expect(rows[0]).toHaveLength(26);
   for (const removed of ['Concurso', 'Banca', 'Início das inscrições', 'Último dia de inscrição', 'Link do edital', 'Data da prova', 'Taxa de inscrição', 'Inscrição realizada', 'Concurso atual', 'Concurso criado em']) expect(rows[0]).not.toContain(removed);
   expect(JSON.parse(values['Histórico (JSON)'])[0].accuracy).toBe(0);
   const examDownloadPromise = page.waitForEvent('download');

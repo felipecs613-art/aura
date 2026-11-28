@@ -18,7 +18,8 @@ test('previsão usa pendentes reais, não muda com busca e atualiza após conclu
   await expect(page.locator('#visibleTaskCount')).toHaveText('1');
   await expect(badge).toHaveText('Previsão: 26/10/2026');
   await page.locator('[data-toggle-task]').click();
-  await page.locator('#completionAccuracy').fill('80');
+  await page.locator('#completionAnswered').fill('100');
+  await page.locator('#completionCorrect').fill('80');
   await page.locator('#confirmCompletionButton').click();
   await expect(badge).toHaveText('Previsão: 26/10/2026');
   await expect(page.locator('#missionsCompletedToday')).toHaveText('Realizadas hoje: 1');

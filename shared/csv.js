@@ -2,7 +2,7 @@ import { validateState } from './state.js';
 
 const IMPORTANCE = { low: 'Baixa', medium: 'Média', high: 'Alta' };
 const EXAM_HEADERS = ['Concurso', 'ID do concurso', 'Banca', 'Início das inscrições', 'Último dia de inscrição', 'Link do edital', 'Data da prova', 'Taxa de inscrição', 'Inscrição realizada', 'Concurso atual', 'Concurso criado em'];
-export const MISSION_HEADERS = ['Item do Edital', 'Link do Notebook', 'Disciplina', 'Importância / Relevância', 'Ciclo', 'Prazo', 'Concluída', 'ID da missão', 'ID do concurso', ...[1, 2, 3, 4].map(c => `Acerto no ${c}º ciclo (%)`), 'Criada em', 'Atualizada em', 'Histórico (JSON)'];
+export const MISSION_HEADERS = ['Item do Edital', 'Link do Notebook', 'Disciplina', 'Importância / Relevância', 'Ciclo', 'Prazo', 'Concluída', 'ID da missão', 'ID do concurso', ...[1, 2, 3, 4].map(c => `Acerto no ${c}º ciclo (%)`), 'Criada em', 'Atualizada em', 'Histórico (JSON)', 'Questões padrão', ...[1, 2, 3, 4].flatMap(c => [`Respondidas no ${c}º ciclo`, `Corretas no ${c}º ciclo`]), 'Resultados por ciclo (JSON)'];
 
 function encode(rows) {
   const quote = value => {
@@ -16,7 +16,7 @@ function examCells(exam, currentExamId) {
   return [exam.name, exam.id, exam.board, exam.registrationStartDate ?? exam.registrationDate, exam.registrationEndDate, exam.noticeUrl, exam.examDate, exam.fee, exam.registered ? 'Sim' : 'Não', exam.id === currentExamId ? 'Sim' : 'Não', exam.createdAt];
 }
 export function exportMissionsCsv(state) {
-  return encode([MISSION_HEADERS, ...state.tasks.map(task => [task.title, task.link, task.subject, IMPORTANCE[task.importance], `${task.cycle}º Ciclo`, task.deadline, task.done ? 'Sim' : 'Não', task.id, task.examId || '', ...[1, 2, 3, 4].map(c => task.accuracyByCycle?.[String(c)] ?? ''), task.createdAt, task.updatedAt, JSON.stringify(task.history || [])])]);
+  return encode([MISSION_HEADERS, ...state.tasks.map(task => [task.title, task.link, task.subject, IMPORTANCE[task.importance], `${task.cycle}º Ciclo`, task.deadline, task.done ? 'Sim' : 'Não', task.id, task.examId || '', ...[1, 2, 3, 4].map(c => task.accuracyByCycle?.[String(c)] ?? ''), task.createdAt, task.updatedAt, JSON.stringify(task.history || []), task.questionsPerMission ?? 27, ...[1, 2, 3, 4].flatMap(c => [task.questionResultsByCycle?.[c]?.answered ?? '', task.questionResultsByCycle?.[c]?.correct ?? '']), JSON.stringify(task.questionResultsByCycle || {})])]);
 }
 export function exportExamsCsv(state) {
   return encode([EXAM_HEADERS, ...state.exams.map(exam => examCells(exam, state.currentExamId))]);
@@ -115,9 +115,18 @@ export function importAuraCsv(text, currentState, { makeId = () => crypto.random
         if (raw !== '') accuracyByCycle[String(cycle)] = Number(raw.replace('%', '').replace(',', '.'));
       }
       const historyRaw = read(['Histórico (JSON)']);
+      const resultsRaw = read(['Resultados por ciclo (JSON)']);
+      const questionResultsByCycle = resultsRaw ? JSON.parse(resultsRaw) : {};
+      if (!resultsRaw) for (const cycle of [1, 2, 3, 4]) {
+        const answered = read([`Respondidas no ${cycle}º ciclo`]), correct = read([`Corretas no ${cycle}º ciclo`]);
+        if (correct !== '') questionResultsByCycle[cycle] = { answered: Number(answered), correct: Number(correct), at: '', legacy: false };
+        else if (answered !== '' && accuracyByCycle[cycle] !== undefined) questionResultsByCycle[cycle] = { answered: Number(answered), correct: null, at: '', legacy: true };
+        else if (answered !== '') throw new Error('Resultado sem acertos ou percentual legado.');
+      }
       const task = {
         id: id && !taskIds.has(id) ? id : makeId(), title, subject: read(['Disciplina', 'Matéria', 'subject'], 2), link,
         cycle: Number(read(['Ciclo', 'cycle']).match(/[1-4]/)?.[0] || 1), deadline: read(['Prazo', 'deadline']),
+        questionsPerMission: read(['Questões padrão']) === '' ? 27 : Number(read(['Questões padrão'])), questionResultsByCycle,
         importance, done: yes(read(['Concluída', 'done'])), examId, accuracyByCycle,
         createdAt: find(['Criada em']) >= 0 ? read(['Criada em']) : now, updatedAt: find(['Atualizada em']) >= 0 ? read(['Atualizada em']) : now,
         history: historyRaw ? JSON.parse(historyRaw) : [],

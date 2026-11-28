@@ -1,5 +1,6 @@
+import { questionResult, resultAccuracy } from './questions.js';
 export const MAX_BYTES = 750_000;
-export const emptyState = () => ({ version: 3, profile: { name: 'Estudante' }, xp: 0, coins: 0, tasks: [], rewards: [], redemptions: [], exams: [], currentExamId: null, currentCycle: 1, tceGoSeeded: false, seededMissionSets: [], createdAt: new Date().toISOString() });
+export const emptyState = () => ({ version: 4, profile: { name: 'Estudante' }, xp: 0, coins: 0, tasks: [], rewards: [], redemptions: [], exams: [], currentExamId: null, currentCycle: 1, tceGoSeeded: false, seededMissionSets: [], createdAt: new Date().toISOString() });
 
 function text(value, max, fallback = '') {
   if (value === undefined || value === null) return fallback;
@@ -51,7 +52,7 @@ function boolean(value) {
 function historyEntry(value) {
   const entry = record(value), base = { type: text(entry.type, 30), at: date(entry.at) };
   if (entry.type === 'status') {
-    return { ...base, done: boolean(entry.done), ...(entry.cycle === undefined ? {} : { cycle: cycle(entry.cycle) }), ...(entry.accuracy === undefined ? {} : { accuracy: percentage(entry.accuracy) }), ...(entry.undo === undefined ? {} : { undo: boolean(entry.undo) }) };
+    return { ...base, done: boolean(entry.done), ...(entry.cycle === undefined ? {} : { cycle: cycle(entry.cycle) }), ...(entry.accuracy === undefined ? {} : { accuracy: percentage(entry.accuracy) }), ...(entry.undo === undefined ? {} : { undo: boolean(entry.undo) }), ...(entry.questions === undefined ? {} : { questions: questionResult(entry.questions.answered, entry.questions.correct, date(entry.at)) }) };
   }
   if (entry.type === 'cycle_transfer') {
     return { ...base, from: cycle(entry.from), to: cycle(entry.to), ...(entry.previousDone === undefined ? {} : { previousDone: boolean(entry.previousDone) }), ...(entry.previousDeadline === undefined ? {} : { previousDeadline: day(entry.previousDeadline) }), ...(entry.previousAccuracy === undefined ? {} : { previousAccuracy: percentage(entry.previousAccuracy) }) };
@@ -73,7 +74,7 @@ function historyEntry(value) {
 // Uma única fronteira de validação para cache, backup e API. Nunca copia campos desconhecidos.
 export function validateState(input) {
   const source = record(input);
-  if (source.version !== undefined && ![1, 2, 3].includes(source.version)) throw new Error('Versão de dados não suportada.');
+  if (source.version !== undefined && ![1, 2, 3, 4].includes(source.version)) throw new Error('Versão de dados não suportada.');
   const result = emptyState();
   result.profile = { name: text(record(source.profile || {}).name, 100, 'Estudante') };
   result.xp = number(source.xp);
@@ -94,7 +95,26 @@ export function validateState(input) {
       const accuracy = percentage(value);
       if (accuracy !== null) accuracyByCycle[key] = accuracy;
     }
-    return { id: identity(t.id, taskIds), title, subject: text(t.subject, 200), link, deadline, cycle: t.cycle, importance: t.importance, done: t.done, createdAt: date(t.createdAt), updatedAt: date(t.updatedAt), examId: text(t.examId, 100), accuracyByCycle, history: list(t.history || [], 2000).map(historyEntry) };
+    const questionsPerMission = t.questionsPerMission === undefined ? 27 : number(t.questionsPerMission, 100000);
+    if (!questionsPerMission) throw new Error('Quantidade de questões inválida.');
+    const questionResultsByCycle = {};
+    for (const [key, value] of Object.entries(record(t.questionResultsByCycle || {}))) {
+      if (!['1', '2', '3', '4'].includes(key)) throw new Error('Ciclo de questões inválido.');
+      const r = record(value), at = date(r.at);
+      if (r.legacy === true && r.correct === null) {
+        const answered = number(r.answered, 100000);
+        if (!answered || accuracyByCycle[key] === undefined) throw new Error('Resultado legado inválido.');
+        questionResultsByCycle[key] = { answered, correct: null, at, legacy: true };
+      } else {
+        const result = questionResult(r.answered, r.correct, at);
+        questionResultsByCycle[key] = result;
+        accuracyByCycle[key] = resultAccuracy(result);
+      }
+    }
+    for (const key of Object.keys(accuracyByCycle)) {
+      if (!questionResultsByCycle[key]) questionResultsByCycle[key] = { answered: 27, correct: null, at: '', legacy: true };
+    }
+    return { id: identity(t.id, taskIds), title, subject: text(t.subject, 200), link, deadline, cycle: t.cycle, importance: t.importance, done: t.done, createdAt: date(t.createdAt), updatedAt: date(t.updatedAt), examId: text(t.examId, 100), questionsPerMission, questionResultsByCycle, accuracyByCycle, history: list(t.history || [], 2000).map(historyEntry) };
   });
   result.rewards = list(source.rewards, 1000).map(value => {
     const r = record(value);

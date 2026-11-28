@@ -1,144 +1,208 @@
 # Aula Tracker
 
-A aba Missões exibe somente as missões vinculadas ao concurso atual definido na aba Concursos, mantendo os filtros de ciclo e busca. Progresso, contadores e previsão seguem esse concurso. Ao trocar o concurso atual, a busca é limpa e a lista é atualizada; as missões dos demais concursos permanecem salvas. Novas missões recebem o concurso atual como seleção inicial. Sem concurso atual, são exibidas apenas as missões sem vínculo. Exportações e backups continuam incluindo todos os concursos e missões.
+Aplicação pessoal de estudos para concursos: missões, quatro ciclos de revisão, percentuais de acerto, histórico, moedas, recompensas e backups. Usa GitHub OAuth e sincroniza um estado JSON por conta em um **Gist secreto**. O nome anterior era Aura Tracker; identificadores internos antigos são preservados para manter sessões e dados compatíveis.
 
-O nome anterior era Aura Tracker. O favicon SVG acompanha a marca atual. Os identificadores internos de cache, sessão, Gist e hospedagem continuam iguais para preservar login e dados existentes; Gists com ambos os nomes são aceitos.
+## Contexto e documentação
 
-Aplicação de estudos com missões, quatro ciclos, concursos, percentuais de acerto, histórico, moedas, recompensas e backups. O login usa GitHub OAuth com escopo `gist`; os dados são sincronizados em um Gist secreto por conta. Saldos de XP anteriores são preservados; a interface 2.0 usa moedas e progresso por ciclo.
+- [AGENTS.md](AGENTS.md): instruções permanentes, contratos e rotina de desenvolvimento.
+- [ROADMAP.md](ROADMAP.md): riscos observados e propostas futuras, sem implementação automática.
+- [CHANGELOG.md](CHANGELOG.md): histórico reconstruído dos commits e mudanças ainda não publicadas.
 
-## Produção: GitHub Pages e Cloudflare
+Base da revisão: 2026-11-28, código `be6caf8`. Esta documentação descreve o código local, não uma auditoria de contas ou das configurações remotas. Não há versão SemVer de produto declarada no `package.json`; esquema de dados 4 é um contrato distinto da versão do aplicativo.
 
-- Site: https://felipecs613-art.github.io/aura/
-- API: https://aura-auth.felipecs613.workers.dev/api
-- Callback OAuth cadastrado: `https://felipecs613-art.github.io/aura` (preservado).
+## Funcionalidades atuais
 
-O GitHub Pages serve os arquivos estáticos de `main` na raiz, com `.nojekyll`. `shared/auth.js` aponta para o Worker somente quando a aplicação está na origem do Pages. O Worker mantém os segredos existentes `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` e a restrição opcional `ALLOWED_USER`.
+### Desempenho e questões (2026-11-28)
 
-No Pages, o login usa PKCE S256, `state` de uso único e uma sessão opaca do Aula Tracker em `sessionStorage`. O token do GitHub nunca é enviado ao frontend. As chamadas usam `Authorization` com a sessão do Aula Tracker, sem cookies de terceiros, e CORS permite apenas a origem configurada em `PAGES_URL`. Ao fechar a aba, poderá ser necessário entrar novamente. Os dados e alterações pendentes permanecem no cache da conta e no Gist.
+- Aba **Desempenho** acompanha o concurso atual (ou missões sem vínculo quando não há atual). Seletor permite último resultado por missão ou um ciclo específico. Comparação dos quatro ciclos e atividade geral mantêm o contexto indicado nas legendas.
+- Seis visualizações sem bibliotecas/CDN: radar por disciplina de 0–100%, barras por menor acerto, evolução semanal, progresso por disciplina, atividade de 84 dias e comparação entre ciclos com barras em tabela.
+- Indicadores: média por missão, taxa ponderada por questões exatas, cobertura, dias ativos nos últimos sete dias e evolução C1 → C2 em pontos percentuais, usando apenas missões avaliadas nos dois ciclos.
+- Radar e barras usam média simples dos percentuais por missão, incluindo o legado. Ausência não vira zero; polígono só liga eixos quando todos têm avaliações e existem ao menos três disciplinas. Valores e amostras também estão disponíveis em texto. Evolução semanal usa conclusões datadas, não datas fabricadas.
+- Agrupa disciplinas sem distinguir caixa, acentos e espaços redundantes, sem modificar o cadastro. Atividade deduplica por missão/ciclo e respeita reabertura; não representa cada tentativa individual.
+- Cada cartão exibe o padrão da missão e questões/acertos por ciclo. Formulários recebem quantidades, não percentual manual. Respondidas: inteiro entre 1 e 100.000; corretas: inteiro entre zero e respondidas. O último total passa a ser o padrão da missão.
+- **27 questões** é o padrão inicial ajustável. Migração dos percentuais antigos adiciona 27 como padrão legado, com `correct: null` e `legacy: true`; não estima acertos inteiros. Registros legados não entram na taxa ponderada. Missões sem avaliação mostram 27 como padrão, sem afirmar que foram respondidas.
+- Esquema 4 preserva `questionsPerMission` e `questionResultsByCycle` em cache, backup, CSV e Gist; cada resultado exato tem `answered`, `correct`, `at` e `legacy: false`. O percentual é derivado da divisão. CSV de missões passa a 26 colunas, adicionando padrão, respondidas/corretas dos quatro ciclos e Resultados por ciclo (JSON).
+- Implantar Worker/Pages juntos e recarregar abas antigas. Não fazer downgrade depois de gravar estado 4; versões antigas não compreendem os campos novos.
 
-Para atualizar produção, execute os testes, publique o Worker com `npm run build` e `npx wrangler deploy --keep-vars`, depois publique os arquivos do projeto em `main`. Os assets do Worker incluem somente a lista explícita de `scripts/build.mjs`; nunca publique `.dev.vars` ou credenciais. Se alterar o domínio do Pages, atualize `shared/auth.js`, `wrangler.jsonc` e o callback na OAuth App.
+Implementação na cópia de trabalho `C:/Users/felip/Documents/projetos/aula-tracker`, branch `codex/performance`. A cópia antiga em `Documents/aura` não foi modificada nesta etapa e pode estar desatualizada.
 
-O estado usa versão 3. Dados das versões 1 e 2 são migrados preservando tarefas, saldos, recompensas e resgates. Concursos, concurso atual, ciclo atual, vínculos, acertos, histórico e marcador de concurso padrão participam de todos os salvamentos e backups JSON. Implante frontend e backend juntos para evitar que um validador antigo descarte esses campos.
+### Missões e ciclos
 
-Cada concurso aceita início e último dia de inscrição e link do edital (HTTP/HTTPS). A data única das versões anteriores é preservada como início; o fim fica vazio até ser informado. Na tela inicial, concursos não inscritos, com inscrições já abertas e faltando de zero a sete dias para o encerramento, exibem aviso ordenado pelo prazo. O aviso inclui concursos do radar, some ao marcar a inscrição realizada e é reavaliado ao voltar à aba e a cada minuto. Os dias seguem o calendário local do navegador. A notificação funciona dentro do Aula Tracker; não solicita permissão para notificações do sistema.
+- Cadastro, edição, duplicação, exclusão, busca, ordenação, disciplina, relevância, prazo, link de estudo e vínculo com concurso.
+- A aba Missões mostra somente o concurso atual definido em Concursos. Contadores, progresso, realizadas hoje e previsão seguem esse concurso. Trocar o concurso limpa a busca; novas missões o pré-selecionam. Sem concurso atual, aparecem apenas as missões sem vínculo.
+- Rodapé alterna ciclo atual/próximo. O próximo usa título Z–A e desabilita a ordenação; no quarto ciclo o próximo fica indisponível. O seletor superior altera `currentCycle`, que é global, não uma configuração por concurso.
+- Conclusão exige respondidas e corretas; o percentual é calculado automaticamente. Nos ciclos 1–3, registra histórico e acerto, concede moedas e move a mesma missão para o ciclo seguinte, pendente e sem prazo. No quarto ciclo, permanece concluída. Existe ação temporária de desfazer.
+- Moedas por relevância: baixa 5, média 10, alta 15. XP legado é conservado; a conclusão atual não acrescenta XP.
+- Progresso considera participação/conclusão histórica no ciclo; o contador de concluídas inclui missões com alguma conclusão anterior. Não equivale a contar somente `task.done`.
+- A previsão usa três missões por dia, desconta o que já foi realizado hoje e começa amanhã quando a meta diária já foi atingida. Conta conclusões no histórico, inclusive de missões já transferidas. Busca não altera a previsão. Calendário e fuso são os do navegador; atualização ao renderizar, voltar à aba e a cada minuto.
+- Configurações oferecem duplicação, transferência e exclusão de ciclos. **Essas operações em lote ainda abrangem todos os concursos**, apesar do filtro visual da lista. Veja R01 no roadmap.
 
-## Estrutura
+### Concursos, recompensas e dados iniciais
 
-O rodapé alterna a visualização entre o ciclo atual e o próximo, sem transferir missões nem alterar o ciclo atual salvo. O próximo ciclo usa ordem de título Z–A; ao voltar, a ordenação anterior do ciclo atual é restaurada. No 4º ciclo, o botão de próximo ciclo fica desabilitado. O cartão de progresso mostra apenas o percentual, sem repetir a contagem de missões concluídas.
+- Concurso atual e radar, banca, inscrição realizada, início/fim das inscrições, edital HTTP/HTTPS, prova e taxa.
+- Aviso na tela inicial para inscrições abertas (quando há início informado), sem inscrição realizada, com encerramento de hoje até sete dias à frente, inclusive. Considera também concursos do radar; não é notificação do sistema e não funciona com a página fechada.
+- Loja de recompensas com preços em moedas, edição, resgate e histórico de resgates. Moedas e recompensas pertencem à conta, não ao concurso.
+- Primeiro carregamento elegível insere concurso/plano de missões TCE-GO embutido em `app.js`. Marcadores `tceGoSeeded` e `seededMissionSets` impedem reinserção normal. Dados de edital/data embutidos são conteúdo inicial histórico, não consulta atualizada a fonte oficial.
 
-Ao lado do título das missões do ciclo atual, a previsão de término considera apenas as pendentes desse ciclo, com meta de três por dia, descontando as missões já realizadas hoje (inclusive as transferidas para outro ciclo). O contador “Realizadas hoje” aparece antes da previsão. Se a meta de hoje já foi cumprida, as pendentes começam a ser previstas para amanhã. Sem conclusões hoje, 12 pendentes exigem quatro dias, terminando três dias após hoje. A busca não altera a previsão, que é recalculada ao concluir missões e na virada do dia. A visualização do próximo ciclo não exibe essa previsão.
+### Exportação, importação e recuperação
 
-| Caminho | Responsabilidade |
+- Backup JSON contém todo o estado (incluindo concursos, missões, histórico, saldos, perfil, recompensas e resgates), com identificação do aplicativo e data de exportação. Restaurar substitui o estado após confirmação; não é importação aditiva.
+- CSV de missões: 26 colunas — Item do Edital, Link do Notebook, Disciplina, Importância / Relevância, Ciclo, Prazo, Concluída, ID da missão, ID do concurso, acertos dos quatro ciclos, Criada em, Atualizada em e Histórico (JSON), Questões padrão, Respondidas/Corretas nos quatro ciclos e Resultados por ciclo (JSON). O único dado de relacionamento com concurso é o ID.
+- CSV de concursos: 11 colunas — Concurso, ID do concurso, Banca, Início das inscrições, Último dia de inscrição, Link do edital, Data da prova, Taxa de inscrição, Inscrição realizada, Concurso atual e Concurso criado em.
+- Ambos usam UTF-8 com BOM, ponto e vírgula, células entre aspas e decimal com vírgula. As exportações incluem todos os registros, independentemente do concurso/ciclo visualizado.
+- Importação CSV é aditiva, aceita formatos atuais e legados, valida antes de aplicar e não altera XP/moedas. Colisões de ID de missão geram outro ID; reimportar pode duplicar missões. Concursos idênticos podem ser reutilizados, colisões diferentes geram outro registro. Link de estudo inválido pode ser omitido e contabilizado no aviso.
+- CSV sem ID do concurso não recebe automaticamente o concurso atual. Para transporte completo em CSV, use ambos os arquivos; JSON é o formato completo de recuperação.
+- Cache legado `auraTracker.data.v1` só é importado por ação explícita para a conta autenticada; o cache antigo é preservado. Credenciais antigas `gh_token`, `gh_user`, `gist_id` e `oauth_state` são removidas na inicialização.
+
+## Arquitetura e arquivos
+
+Frontend sem framework, bundler ou biblioteca externa de runtime. O navegador executa módulos ES. O backend usa APIs Web de Cloudflare Workers e Durable Objects, sem servidor Node em produção.
+
+| Arquivo/diretório | Responsabilidade |
 | --- | --- |
-| `index.html`, `styles.css`, `app.js` | Interface e regras de estudos |
-| `shared/state.js` | Esquema, limites e validação de cache, backup e API |
-| `shared/client.js`, `shared/sync.js` | Cache por conta, fila de gravações, retentativas e conflitos |
-| `shared/auth.js` | Transporte de sessão e OAuth com PKCE no GitHub Pages |
-| `worker/index.js` | OAuth, sessão, API e descoberta/criação/atualização de Gists |
-| `wrangler.jsonc` | Worker, assets e Durable Objects SQLite |
-| `scripts/build.mjs` | Copia apenas os arquivos públicos para `dist/` |
-| `tests/` | Testes de autenticação, persistência, concorrência e interface |
+| `index.html` | Estrutura das abas, formulários, modais, login e carregamento de `app.js` |
+| `styles.css`, `favicon.svg` | Tema escuro responsivo, layout e ícone da aba |
+| `app.js` | IIFE de inicialização, dados iniciais, regras de estudo, renderização e eventos |
+| `shared/state.js` | Esquema, migração/normalização, limites e validação comum |
+| `shared/auth.js` | Escolha de origem da API, sessão Pages e OAuth PKCE |
+| `shared/client.js` | `api`, `ApiError`, `SyncClient`, cache isolado, envio e recuperação |
+| `shared/sync.js` | Reconciliação pura e fila serial `SaveQueue` |
+| `shared/csv.js` | Leitura, normalização, importação e exportação CSV |
+| `shared/registration.js` | Elegibilidade e ordenação de alertas de inscrição |
+| `shared/planning.js` | Conclusões do dia e previsão de término |
+| `shared/questions.js` | Contagens de questões e percentual calculado |
+| `shared/performance.js`, `shared/performance-view.js` | Agregação e gráficos SVG de desempenho |
+| `worker/index.js` | Rotas, OAuth, sessões, chamadas GitHub e `AuraStore` |
+| `wrangler.jsonc` | Worker, assets e binding/migração de Durable Objects SQLite |
+| `scripts/build.mjs` | Copia 14 assets explicitamente permitidos para `dist/` |
+| `package.json`, `package-lock.json` | Comandos e versões reproduzíveis das ferramentas |
+| `playwright.config.js` | Navegador e servidor local exclusivo para testes |
+| `tests/*.test.js` | Testes Node de estado, autenticação, Gists, sincronização, CSV e datas |
+| `tests/browser/*.spec.js` | Testes de interface com API/contas simuladas |
+| `.dev.vars.example` | Modelo sem credenciais reais para desenvolvimento |
+| `.gitignore`, `.nojekyll` | Exclusões locais e publicação estática sem Jekyll |
+
+`node_modules/`, `dist/`, `.wrangler/` e relatórios são gerados localmente. `Microsoft/` é um diretório local fora do aplicativo e não integra sua arquitetura. Não há workflow de CI versionado em `.github/workflows/`.
+
+### Dependências e pré-requisitos
+
+Node.js **22 ou superior** e npm para desenvolvimento. O `package.json` usa módulos ES e declara apenas ferramentas de desenvolvimento: `@playwright/test` (`^1.64.1`) e `wrangler` (`^4.0.0`). O lockfile fixa atualmente Playwright 1.64.1 e Wrangler 4.151.3; atualizar os intervalos não substitui revisar o lock e testar.
+
+Produção depende de GitHub Pages (assets), Cloudflare Workers/Durable Objects (API e sessões), GitHub OAuth e API de Gists. O frontend requer navegador moderno com módulos, Web Crypto, Fetch, localStorage e sessionStorage; Web Locks é usado quando disponível. Não há service worker/PWA nem funcionamento totalmente offline: a entrada exige uma sessão verificável, embora alterações possam ser preservadas após queda da conexão.
+
+## Fluxo de execução
+
+1. `index.html` carrega `app.js` e seus módulos; a interface fica bloqueada pelo login.
+2. `bootstrapAuth()` remove credenciais legadas, trata retorno OAuth e consulta `/api/session`.
+3. Com identidade válida, instancia `SyncClient` por ID GitHub, lê cache validado e carrega `/api/data`. Pendências locais são reconciliadas por revisão; conflito não é resolvido silenciosamente.
+4. Após leitura válida, aplica dados iniciais somente quando os marcadores permitem; `showApp()`/`renderAll()` renderizam abas, perfil, estatísticas e alertas. Falha de leitura pode usar cache da conta; sem cache válido ou com sessão inválida, mantém o bloqueio.
+5. Ações alteram o estado em memória e chamam `saveState()`. `SyncClient.save()` valida, grava cache com `dirty` e agenda envio com debounce de 1,2 s.
+6. `flush()` serializa envios e usa Web Locks quando disponível. A API autentica sessão; um Durable Object por usuário relê o Gist, valida propriedade/visibilidade e compara a revisão hash antes do PATCH/criação.
+7. Confirmação atualiza revisão; edições durante a requisição continuam pendentes. Até cinco retentativas são agendadas para erros transitórios específicos. HTTP 401 exige login, 409 exige escolha de versão; não há merge automático.
+8. Logout cancela agendamentos e aguarda a fila em andamento, invalida sessão e limpa a interface. Pendências ficam no cache da conta; não há promessa de envio antes de sair. A página avisa ao fechar se há pendências.
+
+### Sessões e API
+
+No Pages, `shared/auth.js` reconhece `https://felipecs613-art.github.io` e usa o Worker externo. `POST /auth/start` cria fluxo de dez minutos com PKCE S256; o navegador guarda state/verifier em `aura.oauth.v2`. O Worker troca o código pelo token GitHub e devolve somente sessão opaca em `aura.session.v2` (`sessionStorage`), enviada como Bearer e vinculada à origem. Fechar a aba pode exigir novo login.
+
+Em mesma origem (Worker/local), login usa redirecionamento e cookies `aura_oauth` e `aura_session`: HttpOnly, SameSite=Lax e Secure em HTTPS. Token GitHub fica apenas no Durable Object de sessão. Sessões duram no máximo sete dias ou a expiração menor informada pelo GitHub; alarmes removem sessões/fluxos expirados. Não há renovação automática nem pedido de `offline_access`.
+
+| Método e rota | Efeito |
+| --- | --- |
+| `GET /api/health` | `ok`, nome, esquema e presença das duas configurações OAuth; não testa acesso ao Gist |
+| `GET /api/auth/login` | Inicia OAuth de mesma origem |
+| `GET /api/auth/callback` | Valida/consome fluxo, troca código e cria cookie de sessão |
+| `POST /api/auth/start` | Inicia OAuth para origem Pages autorizada |
+| `POST /api/auth/exchange` | Consome state/PKCE e cria sessão opaca Pages |
+| `GET /api/session` | Identidade pública da conta autenticada |
+| `POST /api/auth/logout` | Invalida sessão da aplicação; não revoga OAuth no GitHub |
+| `GET /api/data` | Estado, revisão e ID do Gist |
+| `POST /api/data` | Recebe `{ data, revision }`, valida e grava ou responde conflito |
+
+O mesmo binding `AURA` e classe `AuraStore` atendem objetos separados por nomes `oauth:<hash>`, `session:<hash>` e `user:<id>`. Objetos de usuário guardam vínculo com o Gist e serializam operações; o estado de estudos reside no Gist e no cache, não como banco de missões no Durable Object.
+
+## Modelo de dados e compatibilidade
+
+- Raiz: `version`, `profile`, `xp`, `coins`, `tasks`, `rewards`, `redemptions`, `exams`, `currentExamId`, `currentCycle`, `tceGoSeeded`, `seededMissionSets`, `createdAt`.
+- Missão: ID, título, disciplina, link, prazo, ciclo, importância, conclusão, datas, `examId`, `accuracyByCycle` e `history` (status, edição e transferência).
+- Concurso: ID, nome, banca, início/fim, edital, prova, taxa, inscrição realizada e criação. `registrationDate` legado é mantido como alias do início; nenhum fim é inventado na migração.
+- Recompensa: ID, nome, descrição, preço, ícone e criação. Resgate: ID, vínculo, nome/preço capturados e data.
+
+`validateState` aceita versões 1, 2, 3 e 4, normaliza para 4 e descarta campos desconhecidos. Limites: 750.000 bytes de estado normalizado, 5.000 missões, 200 concursos, 1.000 recompensas, 5.000 resgates e 2.000 eventos por missão. Links só HTTP/HTTPS; acertos 0–100; datas civis precisam existir no calendário.
+
+O Gist usa arquivo **`aura-data.json`** e envelope `{ app: "Aula Tracker", data }`; o Worker também lê `app: "Aura Tracker"` e estado antigo sem envelope. Descoberta pagina a API e verifica conta proprietária, Gist secreto, conteúdo íntegro e limites. Múltiplos candidatos geram conflito. Gist removido/inválido/truncado não é substituído automaticamente.
+
+Cache: `auraTracker.user.<github-id>.v1`, com estado, revisão, dirty e identificador de edição. Revisão é hash do conteúdo do arquivo. Outra aba alterando o cache provoca conflito para preservar a cópia aberta. O aviso permite baixar backup e escolher nuvem ou cópia local, com confirmação. Edições diretas no GitHub não têm garantia de comparação e escrita atômica com este Worker.
 
 ## Executar localmente
-
-Requer Node.js 22 ou superior e npm.
 
 ```sh
 npm ci
 ```
 
-Crie uma OAuth App para desenvolvimento no GitHub:
+Copie `.dev.vars.example` para `.dev.vars`, preenchendo `GITHUB_CLIENT_ID` e `GITHUB_CLIENT_SECRET` de uma OAuth App de desenvolvimento separada. Nunca versionar os valores. `ALLOWED_USER` é restrição opcional de login no Worker, ausente do modelo mínimo.
 
-- Homepage URL: `http://127.0.0.1:8787`
-- Authorization callback URL: `http://127.0.0.1:8787/api/auth/callback`
-
-Copie `.dev.vars.example` para `.dev.vars` e preencha Client ID e Client Secret dessa aplicação. Esse arquivo é ignorado pelo Git. Execute:
+Para a porta padrão, configure a OAuth App com Homepage `http://127.0.0.1:8787` e callback `http://127.0.0.1:8787/api/auth/callback`:
 
 ```sh
 npm run dev
 ```
 
-Abra `http://127.0.0.1:8787`. Após editar o frontend, execute `npm run build` novamente para atualizar os assets locais. No desenvolvimento em mesma origem, a sessão usa cookie `HttpOnly`. Abrir `index.html` diretamente não disponibiliza a API.
+Se a porta estiver ocupada, escolha outra e alinhe servidor, Homepage e callback. Não encerre servidores de outros projetos. Após editar frontend, rode `npm run build` novamente: Wrangler serve `dist/`, não os arquivos da raiz. Abrir `index.html` diretamente não fornece API.
 
-## Publicar na Cloudflare
-
-A produção usa a arquitetura Pages + Worker descrita acima. Também é possível servir interface e API na mesma origem pelo Worker, com uma OAuth App separada e callback nessa origem.
-
-1. Configure `GITHUB_CLIENT_ID` como segredo do Worker com o ID da OAuth App.
-2. Autentique a CLI e configure o segredo do Worker:
-
-```sh
-npx wrangler login
-npx wrangler secret put GITHUB_CLIENT_ID
-npx wrangler secret put GITHUB_CLIENT_SECRET
-```
-
-3. Para usar somente o Worker, configure a Homepage URL com a URL pública do Worker ou domínio próprio e o callback como `https://SEU-DOMINIO/api/auth/callback`. Para o Pages, mantenha o callback do Pages informado acima.
-4. Publique:
-
-```sh
-npm run deploy
-```
-
-O nome configurado é `aura-auth`, reutilizando os segredos do Worker existente. O deploy cria o binding SQLite `AURA` e publica somente os assets de `dist/`; segredos, testes e código do servidor ficam fora dos assets. A API aceita a própria origem e a origem configurada do Pages. O endpoint antigo `/callback?code=...` e tokens GitHub enviados pelo navegador não são mais usados.
-
-## Autenticação e dados
-
-- `GET /api/auth/login`: cria transação OAuth de 10 minutos, `state` aleatório e PKCE S256, com vínculo a cookie do navegador.
-- `GET /api/auth/callback`: consome a transação uma vez, troca o código no servidor e consulta `/user` no GitHub.
-- `POST /api/auth/start`: inicia OAuth com PKCE na origem autorizada do Pages.
-- `POST /api/auth/exchange`: valida `state` e PKCE e devolve somente a sessão opaca do Aula Tracker.
-- `GET /api/session`: devolve apenas identidade pública do usuário.
-- `POST /api/auth/logout`: invalida a sessão no servidor e remove o cookie.
-- `GET /api/data`: carrega dados e revisão do Gist.
-- `POST /api/data`: recebe `{ data, revision }`; rejeita revisões antigas com HTTP 409.
-
-Na modalidade de mesma origem, o cookie de sessão é `HttpOnly`, `SameSite=Lax` e `Secure` em HTTPS. No Pages, a sessão opaca fica em `sessionStorage`, vinculada à origem autorizada. Em ambos os casos o token GitHub fica no armazenamento do Durable Object da sessão, com prazo máximo de sete dias ou o prazo menor informado pelo GitHub. Sessões e transações OAuth são removidas por alarme. Tokens expirados ou revogados exigem novo login; não é solicitado `offline_access` nem implementada renovação automática. Sair encerra a sessão do Aula Tracker; não revoga a autorização da OAuth App no GitHub.
-
-Cada conta tem um Durable Object de dados, que serializa gravações e guarda somente o vínculo com o Gist. A descoberta percorre páginas da API e procura `aura-data.json` pertencente ao usuário. Mais de um candidato gera conflito; um arquivo inválido, público, truncado ou removido não é substituído silenciosamente. Gists anteriores com JSON de estado válido são lidos; na próxima gravação recebem o envelope `{ app: "Aula Tracker", data }`.
-
-São aceitos até 750.000 bytes de estado, 5.000 missões, 1.000 recompensas e 5.000 resgates. Conteúdo truncado é recusado em vez de carregar parcialmente. O escopo `gist` concede acesso amplo aos Gists da conta; o código da aplicação restringe suas operações ao arquivo identificado do Aula Tracker.
-
-**Gists secretos não são privados:** qualquer pessoa com a URL pode ler o conteúdo e seu histórico. Esta implementação não criptografa o JSON; não armazene segredos ou informações sensíveis nele. Para confidencialidade, use armazenamento com controle de acesso ou implemente criptografia com uma estratégia de recuperação de chaves.
-
-## Sincronização e recuperação
-
-O cache usa `auraTracker.user.<github-id>.v1`. Cada envelope local guarda dados, revisão e indicação de alterações pendentes. O conteúdo inicial só é aplicado após autenticação e carregamento remoto. Uma falha de leitura sem cache impede a edição; com cache válido da conta, ele pode ser usado até a recuperação da conexão.
-
-As gravações são serializadas, têm debounce de 1,2 segundo e usam revisão calculada sobre o conteúdo do Gist. Alterações feitas durante um envio permanecem pendentes. Erros transitórios recebem até cinco retentativas com espera crescente; sessão expirada e conflito exigem intervenção. Web Locks coordena envios entre abas quando disponível; mudanças vindas de outra aba exibem conflito em vez de descartar a cópia aberta.
-
-O aviso de conflito permite baixar a cópia aberta, carregar a nuvem ou enviar a cópia local mediante confirmação. Não há mesclagem automática. Fechar a página pode deixar alterações pendentes, preservadas no cache para o próximo login dessa conta. Logout cancela o agendamento e aguarda a requisição em andamento; não promete que pendências já chegaram à nuvem.
-
-O Worker detecta alterações externas ao reler o Gist antes de gravar. A serialização garante conflitos entre clientes deste Worker; a API de Gists não fornece aqui uma transação atômica de comparação e escrita contra edições simultâneas feitas diretamente no GitHub ou por outro sistema. Evite editar o mesmo arquivo por esses caminhos enquanto usa o Aula Tracker.
-
-## Migrar dados antigos
-
-Antes de trocar a hospedagem, baixe um backup JSON no Aula Tracker antigo. O armazenamento do navegador é específico da origem e não acompanha a mudança de GitHub Pages para Worker.
-
-Após entrar na conta correta, use **Configurações → Restaurar backup JSON**. Se o cache antigo estiver na mesma origem, **Importar dados anteriores deste navegador** permite importação explícita. O cache antigo é preservado e nunca associado automaticamente a uma conta. Credenciais antigas `gh_token`, `gh_user`, `gist_id` e `oauth_state` são removidas do navegador.
-
-Em Configurações, **Exportar missões CSV** inclui 16 colunas: campos da missão, ID da missão, apenas o ID do concurso para relacionamento, acertos dos quatro ciclos, datas de criação/atualização e histórico em JSON. **Exportar concursos CSV** inclui todos os concursos e seus dados completos (nome, banca, inscrições, edital, prova, taxa e situação), mesmo os que não têm missões. Ambos usam UTF-8 com BOM e ponto e vírgula, compatíveis com planilhas brasileiras. Para transportar os dois conjuntos em CSV, exporte ambos; os vínculos são preservados pelo ID do concurso.
-
-**Importar CSV** aceita os dois formatos e os CSVs antigos de missões. Conserva os novos campos, recria os vínculos e não sobrescreve registros diferentes que tenham o mesmo ID. A importação é aditiva e não altera XP/moedas; um concurso atual já escolhido é mantido. Recompensas, resgates, perfil e configurações continuam disponíveis no backup JSON completo. Use JSON para transportar todo o estado.
-
-## Validação
+## Testes e validação
 
 ```sh
 npm run check
 npm test
 npm run build
-npx wrangler deploy --dry-run
-npx playwright install chromium
 npm run test:browser
 ```
 
-Os testes de navegador usam o runtime local do Worker e respostas simuladas para conta e Gists. Para usar Edge já instalado no PowerShell:
+`check` faz análise sintática de `app.js`, `worker/index.js` e `shared/state.js`; não é lint completo. `npm test` usa `node:test`. Playwright inicia Worker exclusivo em `127.0.0.1:8793`, sem reutilizar servidor existente. Os testes simulam GitHub/contas/Gists e não requerem acesso a dados reais. Cobrem OAuth/PKCE, isolamento de cache, conflito, falhas de rede, migração, CSV, inscrições, previsão, ciclos e troca de concurso.
+
+Instale Chromium com `npx playwright install chromium`, ou use Edge instalado no PowerShell:
 
 ```powershell
 $env:PLAYWRIGHT_CHANNEL = 'msedge'
 npm run test:browser
 ```
 
-O login real e as operações na conta GitHub requerem as credenciais OAuth e configuração do callback; não são executados pelos testes automatizados.
+Para mudança de Worker/infra, complemente com `npx wrangler deploy --dry-run`. OAuth real, permissões da conta e callback precisam de verificação própria; testes simulados não comprovam esses serviços. Veja o registro da revisão ao final, sem confundir comandos recomendados com executados.
 
-Referências: [OAuth e PKCE](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps), [API de Gists](https://docs.github.com/en/rest/gists/gists), [visibilidade dos Gists](https://docs.github.com/en/get-started/writing-on-github/editing-and-sharing-content-with-gists/creating-gists).
+## Produção e publicação
+
+- Site configurado: [Aula Tracker](https://felipecs613-art.github.io/aura/).
+- API configurada: `https://aura-auth.felipecs613.workers.dev/api`.
+- Callback OAuth Pages: `https://felipecs613-art.github.io/aura` (sem barra final).
+- Repositório: `felipecs613-art/aura`, branch `main`. Pages serve a raiz com `.nojekyll`; Worker também pode servir os assets da pasta `dist/` em mesma origem.
+- Worker `aura-auth`; binding `AURA`; classe `AuraStore`; migração SQLite `v1`; `compatibility_date` 2026-10-01. Não renomear sem plano de migração.
+
+Segredos necessários no Worker: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`. Opcional: `ALLOWED_USER`. `PAGES_URL` é configuração pública em `wrangler.jsonc`. Para configurar um ambiente novo, use Wrangler login e `wrangler secret put` para cada segredo; preserve os segredos existentes ao atualizar.
+
+Publicação funcional, quando autorizada:
+
+1. Revisar diff, testar e gerar `dist/` somente com assets públicos; o build atual não remove resíduos antigos.
+2. Conferir bundle com `npx wrangler deploy --dry-run`.
+3. Publicar Worker com `npx wrangler deploy --keep-vars` e atualizar os assets do Pages em `main`, coordenando compatibilidade de esquema/API. `npm run deploy` faz build/deploy, mas não inclui `--keep-vars`.
+4. Aguardar o deploy do Pages e verificar arquivos públicos, login quando aplicável e `/api/health`. Não considerar push como prova de publicação.
+
+Mudança de domínio exige alinhar `shared/auth.js`, `PAGES_URL`, configuração Pages e callback OAuth. Modalidade só Worker requer callback `https://SEU-DOMINIO/api/auth/callback` e OAuth App adequada. Frontend e backend de versões incompatíveis podem descartar campos novos.
+
+## Segurança e limitações conhecidas
+
+Gists **secretos não são privados**: quem obtiver a URL pode ler conteúdo e histórico. Não há criptografia de aplicação. O escopo OAuth `gist` concede acesso amplo; o código restringe operações ao Gist identificado. O cache local também contém o estado em claro e persiste após logout.
+
+O Worker valida origem/CORS, protege cookies em mesma origem, aplica limites de corpo e valida estado. A CSP dos assets do Worker não se aplica automaticamente aos arquivos servidos pelo Pages. A sessão Pages em sessionStorage é acessível a scripts da mesma origem; cuidado com XSS e outros projetos em `github.io` na mesma origem.
+
+Riscos concretos e propostas estão em [ROADMAP.md](ROADMAP.md): escopo global de ações em lote, vínculos órfãos, rollback incompleto em algumas mutações, fórmulas em CSV, resíduos de build, semântica de conclusão, limites de armazenamento e ausência de CI. Não foram corrigidos nesta etapa. `.gitignore` reduz inclusões acidentais, mas não protege arquivos já rastreados nem substitui revisão de publicação e rotação de segredo exposto.
+
+## Última revisão documental
+
+2026-11-28: revisão dos arquivos de aplicação, módulos compartilhados, Worker, configuração, build, manifest/lock, testes e histórico Git. Excluídos da análise como fontes do aplicativo: dependências geradas, backups/dados locais, credenciais e diretório externo `Microsoft/`.
+
+Verificações executadas: `npm run check` aprovado; `npm test` com 29 testes aprovados; quatro links locais verificados; 20 casos de `.gitignore` conferidos (12 exclusões e oito permissões, incluindo exemplos e fixtures); nenhum arquivo já rastreado passou a ser ignorado; `git diff --check` sem erros. Testes de navegador, build de deploy e acesso real a OAuth/Gists não foram executados nesta revisão documental. Não foram alteradas funcionalidades nem realizado deploy nesta etapa.
+
+## Validação da implementação de Desempenho
+
+2026-11-28: análise sintática aprovada; 34 testes Node e 19 testes de navegador aprovados, com dois testes de desempenho repetidos após o ajuste visual final. Build e dry-run do Worker aprovados, saída revisada com 14 arquivos públicos. Nenhuma credencial ou cópia de dados reais foi incluída. A publicação coordenada será registrada no changelog após confirmação.
