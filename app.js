@@ -118,7 +118,6 @@ import { cycleCompletionEstimate } from './shared/planning.js';
       ];
       const MISSION_CATEGORIES = { ES: 'Engenharia de Software', REDE: 'Rede de computadores', DEV: 'Desenvolvimento de Software', SO: 'Sistemas Operacionais', LEG: 'Legislação de TI', GOV: 'Governança de TI', BD: 'Banco de dados' };
       const MISSION_IMPORTANCE = { l: 'low', m: 'medium', h: 'high' };
-      const REWARD_ICONS = ['🎬', '☕', '🎮', '🍰', '📚', '🎧', '🌿', '⭐', '🍕', '🧋'];
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
       const safeText = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
@@ -315,7 +314,6 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         const name = activeUser?.name || activeUser?.login || state.profile.name || 'Estudante';
         if ($('#profileName')) $('#profileName').textContent = name;
         if ($('#avatarText')) $('#avatarText').textContent = [...name][0].toUpperCase();
-        for (const id of ['coinBalance', 'shopCoinBalance']) if ($('#' + id)) $('#' + id).textContent = state.coins.toLocaleString('pt-BR');
       }
       function taskAccuracy(task, cycle) {
         const values = task.accuracyByCycle || {};
@@ -367,7 +365,7 @@ import { cycleCompletionEstimate } from './shared/planning.js';
           <div class="task-question-default">${task.questionsPerMission || 27} questões por missão</div>
           <div class="task-history-accuracy">${[1,2,3,4].filter(c => taskAccuracy(task,c) !== null).map(c => `<span class="task-history-cycle">${c}º: ${accuracyBadge(taskAccuracy(task,c))} ${task.questionResultsByCycle?.[c] ? (task.questionResultsByCycle[c].correct === null ? ` · ${task.questionResultsByCycle[c].answered} questões (padrão legado)` : ` · ${task.questionResultsByCycle[c].correct}/${task.questionResultsByCycle[c].answered} acertos`) : ""}</span>`).join('') || '<span style="font-size:10px;color:var(--muted)">Sem avaliações registradas</span>'}</div>
           ${url ? `<a class="task-link" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${iconSvg('book')} Abrir Gemini Notebook ${iconSvg('external')}</a>` : '<span class="task-link" style="color:var(--faint)">'+iconSvg('link')+' Nenhum caderno vinculado</span>'}
-          <div class="task-footer"><span class="task-award">Moedas: <strong style="color:var(--yellow)">+${pts.coins} ◉</strong></span><button class="complete-btn" type="button" data-toggle-task="${escapeAttr(task.id)}">${task.done ? iconSvg('check') + ' Concluída' : iconSvg('check') + ' Concluir'}</button></div>
+          <div class="task-footer"><button class="complete-btn" type="button" data-toggle-task="${escapeAttr(task.id)}">${task.done ? iconSvg('check') + ' Concluída' : iconSvg('check') + ' Concluir'}</button></div>
           </div>
         </article>`;
       }
@@ -420,23 +418,7 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         badge.title = explanation;
         badge.setAttribute('aria-label', `${label}. ${explanation}`);
       }
-      function renderShop() {
-        $('#rewardCount').textContent = `${state.rewards.length} itens`;
-        if (!state.rewards.length) {
-          $('#shopGrid').innerHTML = '<div class="empty-state" style="min-height:210px"><div class="empty-icon">🎁</div><h3>Sua loja está esperando</h3><p>Crie uma recompensa ao lado, defina o preço em moedas e tenha algo legal para buscar ao cumprir suas metas.</p></div>';
-        } else {
-          $('#shopGrid').innerHTML = state.rewards.map((reward, index) => {
-            const affordable = state.coins >= reward.cost;
-            return `<article class="shop-card" data-reward-id="${escapeAttr(reward.id)}"><div class="shop-card-head"><div class="shop-symbol">${safeText(reward.icon || REWARD_ICONS[index % REWARD_ICONS.length])}</div><div class="shop-cost">◉ ${Number(reward.cost).toLocaleString('pt-BR')}</div></div><h3>${safeText(reward.name)}</h3><p>${safeText(reward.description || 'Uma recompensa pela sua dedicação.')}</p><div class="shop-card-bottom"><span class="owned-tag">${affordable ? 'Disponível para resgate' : `Faltam ${(reward.cost - state.coins).toLocaleString('pt-BR')} moedas`}</span><div style="display:flex;gap:5px"><button class="icon-btn" type="button" data-edit-reward="${escapeAttr(reward.id)}" aria-label="Editar recompensa" title="Editar" style="width:30px;height:30px">${iconSvg('edit')}</button><button class="icon-btn" type="button" data-delete-reward="${escapeAttr(reward.id)}" aria-label="Excluir recompensa" title="Excluir" style="width:30px;height:30px">${iconSvg('trash')}</button><button class="btn btn-small ${affordable ? 'btn-primary' : ''}" type="button" data-buy-reward="${escapeAttr(reward.id)}" ${affordable ? '' : 'disabled'}>Resgatar</button></div></div></article>`;
-          }).join('');
-        }
-        if (!state.redemptions.length) {
-          $('#redemptionHistory').innerHTML = '<p style="color:var(--muted);font-size:11px;margin:0">Nenhuma recompensa resgatada ainda.</p>';
-        } else {
-          $('#redemptionHistory').innerHTML = `<div style="display:grid;gap:8px">${state.redemptions.slice(0,8).map(item => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)"><div><strong style="display:block;font-size:11px">${safeText(item.name)}</strong><span style="color:var(--muted);font-size:10px">${new Date(item.date).toLocaleDateString('pt-BR')}</span></div><span style="color:var(--yellow);font-size:10px;font-weight:800">−${Number(item.cost).toLocaleString('pt-BR')} ◉</span></div>`).join('')}</div>`;
-        }
-      }
-      function renderAll() { if ($('#currentCycleSelect')) $('#currentCycleSelect').value = String(state.currentCycle); renderProfile(); renderProgress(); renderTasks(); renderShop(); renderExams(); renderPerformanceView(); }
+      function renderAll() { if ($('#currentCycleSelect')) $('#currentCycleSelect').value = String(state.currentCycle); renderProfile(); renderProgress(); renderTasks(); renderExams(); renderPerformanceView(); }
       function seedInitialMissions() {
         const seedKey = 'TCE_GO_Analise_FCC_Espacado_v1';
         const seededSets = Array.isArray(state.seededMissionSets) ? state.seededMissionSets : [];
@@ -475,7 +457,6 @@ import { cycleCompletionEstimate } from './shared/planning.js';
       function setView(view) {
         currentView = view;
         $('#tasksView').classList.toggle('hidden', view !== 'tasks');
-        $('#shopView').classList.toggle('hidden', view !== 'shop');
         $('#performanceView').classList.toggle('hidden', view !== 'performance');
         if (view === 'performance') renderPerformanceView();
         $('#examsView').classList.toggle('hidden', view !== 'exams');
@@ -600,7 +581,7 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         if (done) {
           const moved = cycle < 4;
           toast(moved ? `Missão concluída e transferida!` : `Missão concluída!`,
-            moved ? `Acerto do ${cycle}º ciclo: ${accuracyText(newAccuracy)}. Agora no ${cycle+1}º ciclo, pendente e sem prazo. +${pts.coins} moedas.` : `Acerto do 4º ciclo registrado. +${pts.coins} moedas.`,
+            moved ? `Acerto do ${cycle}º ciclo: ${accuracyText(newAccuracy)}. Agora no ${cycle+1}º ciclo, pendente e sem prazo.` : `Acerto do 4º ciclo registrado.`,
             'success', () => {
               const current = state.tasks.find(t => t.id === id);
               if (!current) return;
@@ -612,7 +593,7 @@ import { cycleCompletionEstimate } from './shared/planning.js';
               toast('Conclusão desfeita', 'O ciclo, o prazo e os pontos anteriores foram restaurados.', 'neutral');
             });
         } else {
-          toast('Missão reaberta', `−${pts.coins} moedas.`, 'neutral', () => {
+          toast('Missão reaberta', 'A missão voltou a ficar pendente.', 'neutral', () => {
             const current = state.tasks.find(t => t.id === id);
             if (!current) return;
             Object.keys(current).forEach(key => delete current[key]);
@@ -675,7 +656,7 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         if (!sources.length) {
           toast('Ciclo vazio', `${CYCLE_NAMES[from]} não possui missões.`, 'neutral'); return;
         }
-        if (!window.confirm(`Transferir ${sources.length} missão(ões) do ${CYCLE_NAMES[from]} para o ${CYCLE_NAMES[to]}?\n\nAs missões serão movidas sem duplicar. As conclusões e prazos serão reiniciados. Histórico, percentuais dos ciclos anteriores e moedas permanecerão salvos.`)) return;
+        if (!window.confirm(`Transferir ${sources.length} missão(ões) do ${CYCLE_NAMES[from]} para o ${CYCLE_NAMES[to]}?\n\nAs missões serão movidas sem duplicar. As conclusões e prazos serão reiniciados. Histórico, percentuais dos ciclos anteriores permanecerão salvos.`)) return;
 
         const backup = JSON.stringify(state.tasks);
         const at = new Date().toISOString();
@@ -729,41 +710,9 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         const cycle = Number($('#cycleDelete').value);
         const count = state.tasks.filter(t => Number(t.cycle) === cycle).length;
         if (!count) { toast('Ciclo vazio', `${CYCLE_NAMES[cycle]} não possui missões.`, 'neutral'); return; }
-        if (!confirm(`Excluir permanentemente as ${count} missão(ões) do ${CYCLE_NAMES[cycle]}?\n\nAs moedas já ganhas serão mantidas.`)) return;
+        if (!confirm(`Excluir permanentemente as ${count} missão(ões) do ${CYCLE_NAMES[cycle]}?\n\nAs demais missões serão mantidas.`)) return;
         state.tasks = state.tasks.filter(t => Number(t.cycle) !== cycle); if (!saveState()) { renderAll(); return; } renderAll(); closeModal('cycleModal');
         toast('Ciclo excluído', `${count} missão(ões) removida(s).`, 'neutral');
-      }
-      function addReward(event) {
-        event.preventDefault();
-        const name = $('#rewardName').value.trim(); const cost = Number($('#rewardCost').value);
-        if (!name || !Number.isInteger(cost) || cost < 1) { toast('Confira os dados', 'Informe o nome e um preço inteiro maior que zero.', 'neutral'); return; }
-        state.rewards.push({ id: makeId(), name, description: $('#rewardDescription').value.trim(), cost, icon: REWARD_ICONS[state.rewards.length % REWARD_ICONS.length], createdAt: new Date().toISOString() });
-        if (!saveState()) { renderAll(); return; } $('#rewardForm').reset(); renderShop(); toast('Recompensa criada', 'Seu novo prêmio já está disponível na loja.');
-      }
-      function buyReward(id) {
-        const reward = state.rewards.find(r => r.id === id); if (!reward) return;
-        if (state.coins < reward.cost) { toast('Moedas insuficientes', 'Conclua mais missões para juntar moedas.', 'neutral'); return; }
-        if (!confirm(`Resgatar "${reward.name}" por ${reward.cost} moedas?`)) return;
-        state.coins -= reward.cost;
-        state.redemptions.unshift({ id: makeId(), rewardId: reward.id, name: reward.name, cost: reward.cost, date: new Date().toISOString() });
-        if (!saveState()) { renderAll(); return; } renderAll(); toast('Recompensa resgatada!', `${reward.name} — aproveite seu prêmio.`);
-      }
-      function editReward(id) {
-        const reward = state.rewards.find(r => r.id === id); if (!reward) return;
-        $('#editRewardId').value = id; $('#editRewardName').value = reward.name; $('#editRewardDescription').value = reward.description || ''; $('#editRewardCost').value = reward.cost; openModal('editRewardModal');
-      }
-      function saveEditedReward(event) {
-        event.preventDefault();
-        const id = $('#editRewardId').value; const reward = state.rewards.find(r => r.id === id); if (!reward) return;
-        const cost = Number($('#editRewardCost').value);
-        if (!Number.isInteger(cost) || cost < 1) { toast('Preço inválido', 'Use um número inteiro maior que zero.', 'neutral'); return; }
-        reward.name = $('#editRewardName').value.trim(); reward.description = $('#editRewardDescription').value.trim(); reward.cost = cost;
-        if (!saveState()) { renderAll(); return; } closeModal('editRewardModal'); renderShop(); toast('Recompensa atualizada', 'As alterações foram salvas.');
-      }
-      function deleteReward(id) {
-        const reward = state.rewards.find(r => r.id === id); if (!reward) return;
-        if (!confirm(`Excluir a recompensa "${reward.name}"? O histórico de resgates será mantido.`)) return;
-        state.rewards = state.rewards.filter(r => r.id !== id); if (!saveState()) { renderAll(); return; } renderShop(); toast('Recompensa excluída', 'O item foi removido da loja.', 'neutral');
       }
       function importCsvFile(file) {
         const reader = new FileReader();
@@ -773,7 +722,7 @@ import { cycleCompletionEstimate } from './shared/planning.js';
             state = result.state;
             if (!saveState()) { renderAll(); return; }
             renderAll();
-            toast('CSV importado', `${result.tasksAdded} miss\u00e3o(\u00f5es) e ${result.examsAdded} concurso(s) adicionados. XP e moedas preservados.${result.invalidLinks ? ` ${result.invalidLinks} link(s) de notebook inv\u00e1lido(s) ignorado(s).` : ''}`);
+            toast('CSV importado', `${result.tasksAdded} miss\u00e3o(\u00f5es) e ${result.examsAdded} concurso(s) adicionados. Dados anteriores preservados.${result.invalidLinks ? ` ${result.invalidLinks} link(s) de notebook inv\u00e1lido(s) ignorado(s).` : ''}`);
           } catch (error) { toast('Erro ao importar CSV', error.message, 'neutral'); }
           finally { $('#csvFileInput').value = ''; }
         };
@@ -802,7 +751,7 @@ import { cycleCompletionEstimate } from './shared/planning.js';
           try {
             const parsed = JSON.parse(String(reader.result || ''));
             if (!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.rewards) || !Number.isFinite(Number(parsed.xp)) || !Number.isFinite(Number(parsed.coins))) throw new Error('Estrutura inválida');
-            if (!confirm(`Restaurar este backup?\n\nMissões: ${parsed.tasks.length}\nRecompensas: ${parsed.rewards.length}\n\nOs dados atuais deste navegador serão substituídos.`)) return;
+            if (!confirm(`Restaurar este backup?\n\nMissões: ${parsed.tasks.length}\n\nOs dados atuais deste navegador serão substituídos.`)) return;
             state = validateState(parsed);
             if (!saveState()) { renderAll(); return; } renderAll(); toast('Backup restaurado', 'Seus dados foram carregados neste navegador.');
           } catch (error) { console.error(error); toast('Backup inválido', 'Selecione um arquivo JSON de backup do Aula Tracker.', 'neutral'); }
@@ -995,8 +944,6 @@ import { cycleCompletionEstimate } from './shared/planning.js';
       $('#duplicateCycleForm')?.addEventListener('submit', duplicateCycle);
       $('#moveCycleForm')?.addEventListener('submit', moveCycle);
       $('#deleteCycleForm')?.addEventListener('submit', deleteCycle);
-      $('#rewardForm')?.addEventListener('submit', addReward);
-      $('#editRewardForm')?.addEventListener('submit', saveEditedReward);
       $('#completionForm')?.addEventListener('submit', confirmTaskCompletion);
       $('#taskGrid')?.addEventListener('click', event => {
         const toggle = event.target.closest('[data-toggle-task]');
@@ -1011,12 +958,6 @@ import { cycleCompletionEstimate } from './shared/planning.js';
         else if (action === 'history') showTaskHistory(id);
         else if (action === 'duplicate') duplicateTask(id);
         else if (action === 'delete') deleteTask(id);
-      });
-      $('#shopGrid')?.addEventListener('click', event => {
-        const buy = event.target.closest('[data-buy-reward]'); const edit = event.target.closest('[data-edit-reward]'); const del = event.target.closest('[data-delete-reward]');
-        if (buy) buyReward(buy.dataset.buyReward);
-        else if (edit) editReward(edit.dataset.editReward);
-        else if (del) deleteReward(del.dataset.deleteReward);
       });
       $$('[data-close]').forEach(button => button.addEventListener('click', () => closeModal(button.dataset.close)));
       $$('.overlay').forEach(overlay => overlay.addEventListener('click', event => { if (event.target === overlay) closeModal(overlay.id); }));

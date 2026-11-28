@@ -26,7 +26,7 @@
     button:disabled { opacity: .45; cursor: not-allowed; }
     .app-root { min-height: 100vh; background: var(--bg); padding-bottom: 116px; }
     .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 15px clamp(16px, 4vw, 54px); border-bottom: 1px solid rgba(37,50,69,.9); background: rgba(11,16,24,.93); backdrop-filter: blur(18px); }
-    .brand-wrap, .brand, .top-actions, .profile-chip, .wallet-chip, .nav-tabs, .section-heading, .heading-actions, .task-topline, .task-meta, .task-actions, .progress-numbers, .modal-head, .toast-row, .shop-card-head { display: flex; align-items: center; }
+    .brand-wrap, .brand, .top-actions, .profile-chip, .nav-tabs, .section-heading, .heading-actions, .task-topline, .task-meta, .task-actions, .progress-numbers, .modal-head, .toast-row { display: flex; align-items: center; }
     .brand-wrap { gap: 34px; }
     .brand { gap: 11px; text-decoration: none; color: var(--text); }
     .brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; color: #082017; background: linear-gradient(135deg, #34ad7b, #218559); box-shadow: 0 6px 22px rgba(46,160,112,.17); }
@@ -44,8 +44,6 @@
     .avatar { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 9px; color: #c7f9e1; font-weight: 800; background: #20493d; }
     .profile-name { font-size: 12px; font-weight: 750; }
     .profile-rank { color: var(--muted); font-size: 10px; }
-    .wallet-chip { gap: 7px; padding: 10px 12px; border: 1px solid rgba(245,201,107,.24); border-radius: 12px; background: rgba(245,201,107,.07); color: var(--yellow); font-weight: 800; white-space: nowrap; }
-    .wallet-chip svg { width: 16px; height: 16px; }
     .icon-btn { display: inline-grid; place-items: center; width: 37px; height: 37px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); color: var(--muted); }
     .icon-btn:hover { color: var(--text); border-color: #40516a; background: var(--surface-2); }
     .icon-btn svg { width: 17px; height: 17px; }
@@ -131,8 +129,6 @@
     .task-link:hover { color: #b5d1ff; }
     .task-link svg { width: 12px; height: 12px; flex: 0 0 auto; }
     .task-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 0; padding-top: 15px; }
-    .task-award { color: var(--muted); font-size: 10px; }
-    .task-award strong { color: var(--green); }
     .complete-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px; border: 1px solid #2a5a49; border-radius: 9px; background: rgba(46,160,112,.09); color: var(--green); font-size: 10px; font-weight: 800; white-space: nowrap; }
     .complete-btn:hover { background: rgba(46,160,112,.16); }
     .completed .complete-btn { border-color: var(--border); background: var(--surface-2); color: var(--muted); }
@@ -142,26 +138,6 @@
     .empty-icon svg { width: 23px; height: 23px; }
     .empty-state h3 { margin: 0; font-size: 14px; }
     .empty-state p { max-width: 370px; margin: 6px 0 15px; color: var(--muted); font-size: 11px; }
-    .shop-intro { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin: 27px 0 20px; padding: 23px; border: 1px solid rgba(245,201,107,.19); border-radius: 18px; background: radial-gradient(circle at 90% 20%, rgba(245,201,107,.1), transparent 35%), var(--surface); }
-    .shop-intro h1 { font-size: 27px; }
-    .shop-intro p { max-width: 500px; color: var(--muted); font-size: 12px; margin: 7px 0 0; }
-    .shop-balance { padding: 13px 16px; border: 1px solid rgba(245,201,107,.24); border-radius: 13px; background: rgba(245,201,107,.08); color: var(--yellow); white-space: nowrap; }
-    .shop-balance small { display: block; color: #ad9c77; font-size: 10px; }
-    .shop-balance strong { font-size: 21px; }
-    .shop-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 17px; align-items: start; }
-    .shop-main { min-width: 0; }
-    .shop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
-    .shop-card { padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
-    .shop-symbol { display: grid; place-items: center; width: 41px; height: 41px; border-radius: 13px; color: var(--yellow); background: rgba(245,201,107,.1); font-size: 21px; }
-    .shop-card-head { align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .shop-card h3 { margin: 13px 0 4px; font-size: 13px; }
-    .shop-card p { margin: 0; min-height: 31px; color: var(--muted); font-size: 10px; }
-    .shop-cost { color: var(--yellow); font-weight: 850; font-size: 12px; white-space: nowrap; }
-    .shop-card-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 17px; padding-top: 13px; border-top: 1px solid var(--border); }
-    .owned-tag { color: var(--green); font-size: 10px; }
-    .shop-side { padding: 18px; }
-    .shop-side h3 { margin: 0 0 5px; font-size: 13px; }
-    .shop-side > p { margin: 0 0 16px; color: var(--muted); font-size: 11px; }
     .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
     .field label { color: #b8c5d6; font-size: 10px; font-weight: 750; }
     .field input, .field select, .field textarea { width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid var(--border); border-radius: 10px; background: #0d141e; color: var(--text); font-size: 12px; }
@@ -258,7 +234,6 @@
       .brand-wrap { gap: 16px; }
       .task-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .shop-layout { grid-template-columns: minmax(0, 1fr) 260px; }
     }
     @media (max-width: 720px) {
       .topbar { flex-wrap: wrap; padding: 12px 16px; }
@@ -276,10 +251,6 @@
       .task-grid { grid-template-columns: 1fr; }
       .task-card { min-height: 195px; }
       .search-input { width: min(185px, 45vw); }
-      .shop-layout { grid-template-columns: 1fr; }
-      .shop-grid { grid-template-columns: 1fr; }
-      .shop-intro { align-items: flex-start; flex-direction: column; padding: 18px; }
-      .shop-balance { align-self: stretch; }
       .bottom-dock { padding: 9px 10px calc(9px + env(safe-area-inset-bottom)); }
       .dock-inner { flex-direction: column; align-items: stretch; gap: 8px; }
       .dock-label { display: none; }
@@ -297,8 +268,6 @@
       .brand-mark { width: 34px; height: 34px; }
       .profile-chip { gap: 6px; }
       .avatar { width: 28px; height: 28px; }
-      .wallet-chip { padding: 8px 9px; }
-      .wallet-chip span { font-size: 12px; }
       .hero-buttons .btn { padding: 8px 10px; }
       .stats-grid { gap: 9px; }
       .stat-card { min-height: 107px; padding: 13px; }
@@ -338,8 +307,6 @@
 
     /* Controles compactos ao lado de Nova missão, na mesma barra inferior */
     .dock-quick-actions { display:flex; align-items:center; gap:8px; white-space:nowrap; }
-    .dock-quick-actions .wallet-chip { padding:7px 9px; }
-    .dock-quick-actions .wallet-label { color:var(--muted); font-size:11px; font-weight:600; }
     .dock-quick-actions .icon-btn { width:36px; height:36px; flex-shrink:0; }
     .bottom-dock.compact-mode .task-dock-only { display:none; }
     .bottom-dock.compact-mode .dock-inner { justify-content:flex-end; }
@@ -347,8 +314,6 @@
     @media(max-width:720px) {
       .dock-quick-actions { width:100%; justify-content:flex-end; gap:6px; }
       .dock-quick-actions .add-dock-btn { flex:1; }
-      .dock-quick-actions .wallet-chip { padding:7px 8px; }
-      .dock-quick-actions .wallet-label { display:none; }
       .bottom-dock.compact-mode .dock-quick-actions { width:auto; }
     }
     .app-root { padding-bottom:132px; }

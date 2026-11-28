@@ -31,7 +31,8 @@ async function completeMission(page, accuracy = '75') {
 test('frontend espera a leitura, mostra a conta GitHub e sincroniza uma missão', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  const cloud = await mockAccount(page, { delay: 1600 });
+  const archived = { ...fresh(), rewards: [{ id: 'old-reward', name: 'Recompensa antiga', cost: 10, description: '', icon: '⭐', createdAt: '' }], redemptions: [{ id: 'old-redemption', rewardId: 'old-reward', name: 'Recompensa antiga', cost: 10, date: '2026-10-21T12:00:00Z' }] };
+  const cloud = await mockAccount(page, { delay: 1600, initial: archived });
   await page.goto('/');
   await expect(page.locator('#loginScreen')).toBeVisible();
   await page.waitForTimeout(1300);
@@ -43,6 +44,10 @@ test('frontend espera a leitura, mostra a conta GitHub e sincroniza uma missão'
   await expect(page.locator('#syncIndicator')).toHaveText('Sincronizado');
   expect(cloud.data.tasks.some(task => task.cycle === 2 && task.accuracyByCycle['1'] === 75 && task.history.length === 2)).toBe(true);
   expect(cloud.data.coins).toBeGreaterThan(0);
+  expect(cloud.data.rewards).toEqual(archived.rewards);
+  expect(cloud.data.redemptions).toEqual(archived.redemptions);
+  await expect(page.locator('[data-view="shop"]')).toHaveCount(0);
+  await expect(page.locator('#coinBalance')).toHaveCount(0);
   expect(cloud.data.xp).toBe(0);
   await expect(page.locator('#completedTotal')).toHaveText('1');
   expect(errors).toEqual([]);

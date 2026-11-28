@@ -54,3 +54,7 @@ R08 permanece relevante para a semântica histórica de conclusão; a nova ativi
 - [x] Documentação permanente organizada nesta revisão.
 
 Para cada implementação futura, vincular o ID do item ao changelog, registrar testes e revisar estas prioridades. Nenhum item autoriza, por si só, alteração de dados reais ou implantação.
+
+### Remoção solicitada em 2026-11-28
+
+A loja de recompensas foi retirada da interface por solicitação do usuário. O marco histórico de recompensas acima não significa funcionalidade atual. Não reintroduzir sem solicitação; dados antigos continuam preservados.

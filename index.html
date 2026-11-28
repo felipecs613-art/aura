@@ -18,7 +18,6 @@
           <button class="nav-tab active" data-view="tasks"><svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Missões</button>
           <button class="nav-tab" data-view="exams">📅 Concursos</button>
           <button class="nav-tab" data-view="performance">📊 Desempenho</button>
-          <button class="nav-tab" data-view="shop"><svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M4 8h16l-1.2 12H5.2L4 8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 9V6a3 3 0 0 1 6 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg> Recompensas</button>
         </nav>
       </div>
 
@@ -108,21 +107,6 @@
       <div class="section-heading performance-heading"><div><h1>Desempenho</h1><p class="section-subtitle">Conheça sua evolução no concurso atual.</p></div><div class="field"><label for="performanceCycle">Resultados</label><select id="performanceCycle"><option value="latest">Último resultado por missão</option><option value="1">1º ciclo</option><option value="2">2º ciclo</option><option value="3">3º ciclo</option><option value="4">4º ciclo</option></select></div></div>
       <div id="performanceContent" aria-live="polite"></div>
     </main>
-    <main class="container hidden" id="shopView">
-      <section class="shop-intro">
-        <div><div class="eyebrow"><span class="eyebrow-dot" style="background:var(--yellow);box-shadow:0 0 12px rgba(245,201,107,.5)"></span> Recompense sua consistência</div><h1>Loja de recompensas<span style="color:var(--yellow)">.</span></h1><p>Você cumpriu suas metas. Agora, use as moedas que conquistou para liberar recompensas da vida real.</p></div>
-        <div class="shop-balance"><small>SEU SALDO ATUAL</small><strong>◉ <span id="shopCoinBalance">0</span> moedas</strong></div>
-      </section>
-      <section class="shop-layout">
-        <div class="shop-main"><div class="section-heading section-heading-spaced"><div><h2 class="section-title">Suas recompensas</h2><p class="section-subtitle">Prêmios que ajudam a manter a motivação.</p></div><span class="count-badge" id="rewardCount">0 itens</span></div><div class="shop-grid" id="shopGrid"></div>
-          <div class="panel" style="padding:17px;margin-top:16px"><div class="section-heading"><div><h2 class="section-title">Resgates recentes</h2><p class="section-subtitle">Histórico de recompensas compradas.</p></div></div><div id="redemptionHistory" style="margin-top:12px"></div></div>
-        </div>
-        <aside class="panel shop-side"><h3>Adicionar recompensa</h3><p>Crie um prêmio pessoal para trocar pelas suas moedas.</p><form id="rewardForm"><div class="field"><label for="rewardName">Nome do prêmio</label><input id="rewardName" maxlength="80" placeholder="Ex.: Assistir a um filme" required></div><div class="field"><label for="rewardDescription">Descrição (opcional)</label><textarea id="rewardDescription" maxlength="200" placeholder="Uma pausa merecida depois de estudar..."></textarea></div><div class="field"><label for="rewardCost">Preço em moedas</label><input id="rewardCost" type="number" min="1" max="1000000" step="1" placeholder="Ex.: 50" required></div><button class="btn btn-primary" type="submit" style="width:100%"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Criar recompensa</button></form><div class="divider"></div><div class="notice">Dica: defina preços que façam sentido para você. As moedas são ganhas ao concluir missões de estudo.</div></aside>
-      </section>
-      <footer>Equilíbrio também faz parte da jornada. <span>Estude, evolua, aproveite.</span></footer>
-    </main>
-
-
     <div class="bottom-dock" id="taskDock">
       <div class="dock-inner">
         <div class="dock-label task-dock-only">Visualização das missões</div>
@@ -132,7 +116,6 @@
           <select class="dock-sort task-dock-only" id="sortSelect" aria-label="Ordenar missões"><option value="title">Título A–Z</option><option value="title-desc">Título Z–A</option><option value="newest">Mais novas</option><option value="oldest">Mais antigas</option><option value="deadline">Prazo mais próximo</option><option value="importance">Maior relevância</option></select>
           <div class="dock-quick-actions">
             <button class="add-dock-btn task-dock-only" id="dockAddButton"><svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> Nova missão</button>
-        <div class="wallet-chip" title="Saldo de moedas" aria-label="Saldo de moedas"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M15 8.5c-.7-.6-1.7-1-3-1-1.8 0-3 .9-3 2.1 0 3 6 1.2 6 4.4 0 1.3-1.3 2.5-3.3 2.5-1.1 0-2.2-.4-3.1-1.1M12 5.5v13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span id="coinBalance">0</span><span class="wallet-label">moedas</span></div>
         <button class="icon-btn" id="settingsButton" type="button" aria-label="Abrir configurações" title="Configurações"><svg viewBox="0 0 24 24" fill="none"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" stroke="currentColor" stroke-width="1.7"/><path d="m19.4 13.5 1.1.9-1.5 2.6-1.4-.5a7.8 7.8 0 0 1-1.6.9l-.3 1.5h-3l-.4-1.5a7.8 7.8 0 0 1-1.6-.9l-1.4.5-1.5-2.6 1.1-.9a7.9 7.9 0 0 1 0-1.8l-1.1-.9 1.5-2.6 1.4.5a7.8 7.8 0 0 1 1.6-.9l.4-1.5h3l.3 1.5a7.8 7.8 0 0 1 1.6.9l1.4-.5 1.5 2.6-1.1.9a7.9 7.9 0 0 1 0 1.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" transform="translate(-1 -1)"/></svg></button>
           </div>
         </div>
@@ -148,7 +131,7 @@
         <div class="field"><label for="taskSubject">Disciplina</label><input id="taskSubject" maxlength="80" placeholder="Ex.: Redes de computadores"></div>
         <div class="field span-2"><label for="taskExam">Concurso vinculado</label><select id="taskExam"><option value="">Sem concurso vinculado</option></select><span class="hint">Escolha um concurso cadastrado na aba Concursos.</span></div>
         <div class="field"><label for="taskCycle">Ciclo</label><select id="taskCycle"><option value="1">1º Ciclo</option><option value="2">2º Ciclo</option><option value="3">3º Ciclo</option><option value="4">4º Ciclo</option></select></div>
-        <div class="field"><label for="taskImportance">Relevância</label><select id="taskImportance"><option value="low">Baixa · 5 moedas</option><option value="medium" selected>Média · 10 moedas</option><option value="high">Alta · 15 moedas</option></select></div>
+        <div class="field"><label for="taskImportance">Relevância</label><select id="taskImportance"><option value="low">Baixa</option><option value="medium" selected>Média</option><option value="high">Alta</option></select></div>
         <div class="field"><label for="taskDeadline">Prazo (opcional)</label><input id="taskDeadline" type="date"></div><div class="field"><label for="taskAnswered">Questões respondidas / padrão da missão</label><input id="taskAnswered" type="number" min="1" max="100000" step="1" value="27" required></div><div class="field"><label for="taskCorrect">Questões corretas neste ciclo (opcional)</label><input id="taskCorrect" type="number" min="0" max="100000" step="1"><span class="hint">Deixe vazio se ainda não respondeu. O percentual será calculado ao informar os acertos; percentuais antigos são preservados.</span></div>
         <div class="field span-2"><label for="taskLink">Link do Gemini Notebook (opcional)</label><input id="taskLink" type="text" maxlength="1000" placeholder="https://notebook.google.com/notebook/..."><span class="hint">Você pode colar o endereço completo ou sem https://.</span></div>
       </div></div><div class="modal-foot"><button class="btn btn-quiet" type="button" data-close="taskModal">Cancelar</button><button class="btn btn-primary" id="saveTaskButton" type="submit">Salvar missão</button></div></form>
@@ -163,7 +146,7 @@
         <form id="duplicateCycleForm"><div class="cycle-manager-row"><div class="field"><label for="cycleFrom">Ciclo de origem</label><select id="cycleFrom"><option value="1">1º Ciclo</option><option value="2">2º Ciclo</option><option value="3">3º Ciclo</option><option value="4">4º Ciclo</option></select></div><div class="field"><label for="cycleTo">Ciclo de destino</label><select id="cycleTo"><option value="2">2º Ciclo</option><option value="3">3º Ciclo</option><option value="4">4º Ciclo</option><option value="1">1º Ciclo</option></select></div><div class="field"><label for="cycleOffset">+ Dias</label><input id="cycleOffset" type="number" min="-3650" max="3650" step="1" value="30"></div></div><button class="btn btn-primary" type="submit"><svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.7"/></svg> Duplicar missões</button></form>
         <div class="divider"></div>
         <h3 class="subsection-title">Transferir todas as missões de um ciclo</h3>
-        <p class="subsection-copy">Move todas as missões sem duplicar, limpa os prazos e reinicia as conclusões. Preserva títulos, links, relevância, histórico e moedas já conquistadas. O ciclo de destino pode conter missões.</p>
+        <p class="subsection-copy">Move todas as missões sem duplicar, limpa os prazos e reinicia as conclusões. Preserva títulos, links, relevância, histórico. O ciclo de destino pode conter missões.</p>
         <form id="moveCycleForm">
           <div class="cycle-manager-row" style="grid-template-columns:1fr 1fr">
             <div class="field"><label for="moveCycleFrom">Ciclo de origem</label><select id="moveCycleFrom"><option value="1">1º Ciclo</option><option value="2">2º Ciclo</option><option value="3">3º Ciclo</option><option value="4">4º Ciclo</option></select></div>
@@ -181,7 +164,6 @@
     </div>
   </div>
 
-  <div class="overlay" id="editRewardModal" role="dialog" aria-modal="true" aria-labelledby="editRewardTitle"><div class="modal"><div class="modal-head"><div><h2 id="editRewardTitle">Editar recompensa</h2><p>Atualize os detalhes do prêmio.</p></div><button class="close-btn" data-close="editRewardModal" aria-label="Fechar">×</button></div><form id="editRewardForm"><div class="modal-body"><input type="hidden" id="editRewardId"><div class="field"><label for="editRewardName">Nome</label><input id="editRewardName" maxlength="80" required></div><div class="field"><label for="editRewardDescription">Descrição</label><textarea id="editRewardDescription" maxlength="200"></textarea></div><div class="field"><label for="editRewardCost">Preço em moedas</label><input id="editRewardCost" type="number" min="1" max="1000000" required></div></div><div class="modal-foot"><button class="btn btn-quiet" type="button" data-close="editRewardModal">Cancelar</button><button class="btn btn-primary" type="submit">Salvar alterações</button></div></form></div></div>
 
   <div class="overlay" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
     <div class="modal"><div class="modal-head"><div><h2 id="historyModalTitle">Histórico da missão</h2><p id="historyMissionTitle"></p></div><button class="close-btn" data-close="historyModal" aria-label="Fechar">×</button></div><div class="modal-body" id="historyModalBody"></div></div>

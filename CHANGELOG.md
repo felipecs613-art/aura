@@ -4,7 +4,11 @@ Registro baseado no histórico Git local, sem numeração SemVer inventada. Data
 
 ## Não publicado
 
-Nenhuma alteração pendente nesta cópia após a publicação abaixo.
+### 2026-11-28 — Remoção da aba Recompensas
+
+- Removidas navegação, loja, formulários e handlers de recompensas, saldo visível e referências a moedas nos cartões/formulários de missões.
+- Preservados esquema 4, dados antigos de recompensas/resgates e saldos nos backups e na sincronização; contabilização interna de moedas mantida por compatibilidade.
+- Verificação: checagem sintática, 34 testes Node e 19 testes de navegador aprovados; teste de preservação de recompensas/resgates repetido após os ajustes finais; build e dry-run aprovados. Publicação em andamento.
 
 ## 2026-11-28 — Desempenho e questões
 

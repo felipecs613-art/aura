@@ -1,6 +1,6 @@
 # Aula Tracker
 
-Aplicação pessoal de estudos para concursos: missões, quatro ciclos de revisão, percentuais de acerto, histórico, moedas, recompensas e backups. Usa GitHub OAuth e sincroniza um estado JSON por conta em um **Gist secreto**. O nome anterior era Aura Tracker; identificadores internos antigos são preservados para manter sessões e dados compatíveis.
+Aplicação pessoal de estudos para concursos: missões, quatro ciclos de revisão, percentuais de acerto, histórico, desempenho e backups. Usa GitHub OAuth e sincroniza um estado JSON por conta em um **Gist secreto**. O nome anterior era Aura Tracker; identificadores internos antigos são preservados para manter sessões e dados compatíveis.
 
 ## Contexto e documentação
 
@@ -37,11 +37,11 @@ Implementação na cópia de trabalho `C:/Users/felip/Documents/projetos/aula-tr
 - A previsão usa três missões por dia, desconta o que já foi realizado hoje e começa amanhã quando a meta diária já foi atingida. Conta conclusões no histórico, inclusive de missões já transferidas. Busca não altera a previsão. Calendário e fuso são os do navegador; atualização ao renderizar, voltar à aba e a cada minuto.
 - Configurações oferecem duplicação, transferência e exclusão de ciclos. **Essas operações em lote ainda abrangem todos os concursos**, apesar do filtro visual da lista. Veja R01 no roadmap.
 
-### Concursos, recompensas e dados iniciais
+### Concursos e dados iniciais
 
 - Concurso atual e radar, banca, inscrição realizada, início/fim das inscrições, edital HTTP/HTTPS, prova e taxa.
 - Aviso na tela inicial para inscrições abertas (quando há início informado), sem inscrição realizada, com encerramento de hoje até sete dias à frente, inclusive. Considera também concursos do radar; não é notificação do sistema e não funciona com a página fechada.
-- Loja de recompensas com preços em moedas, edição, resgate e histórico de resgates. Moedas e recompensas pertencem à conta, não ao concurso.
+- A aba Recompensas e os elementos de moedas foram retirados da interface. Dados antigos de recompensas, resgates e saldos continuam no esquema, na sincronização e nos backups. A contabilização interna de moedas na conclusão foi mantida por compatibilidade; não há loja ou resgate disponível.
 - Primeiro carregamento elegível insere concurso/plano de missões TCE-GO embutido em `app.js`. Marcadores `tceGoSeeded` e `seededMissionSets` impedem reinserção normal. Dados de edital/data embutidos são conteúdo inicial histórico, não consulta atualizada a fonte oficial.
 
 ### Exportação, importação e recuperação

@@ -78,3 +78,7 @@ npm run test:browser
 5. Na entrega, informe arquivos alterados, verificações executadas e pendências. Mantenha contexto suficiente no repositório para a próxima conversa, sem exigir histórico de chat.
 
 Base desta orientação: revisão documental de 2026-11-28 sobre `be6caf8`. Consulte o changelog para evoluções posteriores.
+
+## Recompensas removidas da interface
+
+A navegação contém Missões, Concursos e Desempenho. Não recriar loja, formulários de recompensa ou saldo visível sem novo requisito. Campos rewards, redemptions e coins permanecem no esquema e nos backups para compatibilidade; não apagá-los incidentalmente.
